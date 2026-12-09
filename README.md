@@ -82,14 +82,14 @@ flowchart LR
 - **Storage:** IndexedDB via [idb](https://github.com/jakearchibald/idb), encrypted per item
 - **AI:** [Claude](https://www.anthropic.com/claude) via the official Anthropic TypeScript SDK, with structured outputs (zod schema) and vision
 - **PDF:** [pdf-lib](https://pdf-lib.js.org), [qrcode](https://github.com/soldair/node-qrcode)
-- **API:** serverless functions on Vercel: `api/analyze.ts`, `api/advice.ts`, `api/timestamp.ts`, `api/health.ts`
+- **API:** serverless functions on Vercel. Sources in `server/routes/`; `npm run build:api` bundles each into a self-contained `api/*.js` (commit the result).
 - **Tests:** Vitest (53 tests: linked accounts, wellbeing, shake detection, partial reports, chat import (Android, iPhone, US formats, zip), timestamp cover with a real DigiCert token, time-of-day patterns, sealing, tamper detection, vault encryption, safety space, backup and restore, share packages, SOS links, classifier in 3 languages, radar, filters, statements, both AI endpoints)
 
 ## Repository layout
 
 ```text
-api/          Vercel serverless functions (analyze, timestamp, health)
-server/       server-side logic: Claude call, timestamp authority client
+api/          GENERATED self-contained Vercel functions (npm run build:api)
+server/       server-side logic: Claude calls, timestamp client; routes/ holds the API sources
 src/
   disguise/   Sprout, the plant app
   vault/      the private app: New, Evidence, Radar, Report, Get help, Settings
