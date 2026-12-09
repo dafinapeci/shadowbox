@@ -1,6 +1,7 @@
 import { useI18n } from '../i18n';
 import type { Analysis } from '../lib/types';
 import { usePrefs } from '../state/prefs';
+import { ReadAloud } from './ReadAloud';
 
 export function SeverityChip({ severity }: { severity: number }) {
   const { t } = useI18n();
@@ -69,7 +70,10 @@ export function AnalysisCard({ analysis, onHelp }: { analysis: Analysis; onHelp?
           )}
         </div>
       )}
-      <p className="small muted" style={{ margin: 0 }}>{t('result.disclaimer')}</p>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <p className="small muted" style={{ margin: 0 }}>{t('result.disclaimer')}</p>
+        <ReadAloud text={[analysis.isAbusive ? t('result.notYourFault') : '', analysis.summary, analysis.whyItMatters, ...analysis.nextSteps].filter(Boolean).join(' ')} />
+      </div>
     </section>
   );
 }

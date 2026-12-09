@@ -214,3 +214,38 @@ describe('demo translations', () => {
     for (const d of [...DEMO_TEXT.sq, ...DEMO_TEXT.es]) expect(d.nextSteps.length).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('offline incident notes', () => {
+  it('recognises stalking told in her own words', () => {
+    expect(analyzeLocally('He waited outside my building at 9 pm and followed me to the bus stop.', t, '112').categories).toContain('stalking');
+    expect(analyzeLocally('Më priti jashtë pallatit dhe më ndoqi.', t, '112').categories).toContain('stalking');
+    expect(analyzeLocally('Me siguió hasta mi casa.', t, '112').categories).toContain('stalking');
+  });
+});
+
+describe('SOS links', () => {
+  it('builds SMS and WhatsApp links with the location', async () => {
+    const { smsLink, whatsappLink, sosMessage, dialable } = await import('../src/lib/contact');
+    expect(dialable('+383 44 123-456')).toBe('+38344123456');
+    const body = sosMessage('I need help. I am here:', { lat: 42.66291, lng: 21.16551 });
+    expect(body).toBe('I need help. I am here: https://maps.google.com/?q=42.66291,21.16551');
+    expect(smsLink('+383 44 123 456', 'hi there')).toBe('sms:+38344123456?body=hi%20there');
+    expect(whatsappLink('+383 44 123 456', 'hi')).toBe('https://wa.me/38344123456?text=hi');
+  });
+});
+
+describe('share package', () => {
+  it('opens only with the right code, ignoring case and dashes', async () => {
+    const s = await import('../src/lib/share');
+    const { items, publicJwk } = await chain(2);
+    const bundle = await buildBundle(items, publicJwk, true);
+    const code = s.generateShareCode();
+    expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    const pkg = JSON.parse(JSON.stringify(await s.createSharePackage(bundle, code, 1000)));
+    expect(s.isSharePackage(pkg)).toBe(true);
+    expect(JSON.stringify(pkg)).not.toContain('message 0');
+    const opened = await s.openSharePackage(pkg, code.toLowerCase().replace(/-/g, ' '));
+    expect((await verifyBundle(opened, [])).ok).toBe(true);
+    await expect(s.openSharePackage(pkg, 'AAAA-BBBB-CCCC')).rejects.toBeInstanceOf(s.WrongShareCodeError);
+  });
+});

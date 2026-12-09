@@ -47,6 +47,10 @@ Online harassment rarely starts with a threat. It starts with "why aren't you an
 - **🛡️ Protects her under pressure.** A second "safety passphrase" opens an empty, normal-looking space if she is forced to unlock the app. An encrypted backup lets her restore everything on a new phone.
 - **📋 Helps her report it.** Each explanation links to the platform's help centre and gives a ready-made factual statement to paste into a report form, an email or a police form.
 - **🔎 Keeps it manageable.** She can search messages, accounts and notes, filter by platform or seriousness, and paste or drop screenshots straight in. If a new message raises the danger level, the app tells her immediately.
+- **💬 Answers her questions.** "Ask for advice" is a private chat with Claude that is never saved. Built-in answers to the four most common questions work even offline.
+- **🤝 Brings help fast.** One trusted contact, one tap: an SOS text or WhatsApp message with her location. She can log offline incidents too, such as being followed home or someone waiting outside her school.
+- **🔐 Shares safely.** A locked evidence package for a lawyer or counsellor, opened on the verifier with a code she says over the phone.
+- **🔊 Reads aloud.** Every explanation can be listened to, for accessibility and for moments when reading is too much.
 - **🆘 Connects her to help.** Helplines for 11 countries plus global services (StopNCII, Take It Down), and a safety-plan checklist.
 
 ## How we built it (how the solution works and technologies used)
@@ -57,7 +61,7 @@ Online harassment rarely starts with a threat. It starts with "why aren't you an
 - **Claude (Anthropic API)** through the official TypeScript SDK in a serverless function: vision for screenshots, **structured outputs** validated with a zod schema, a trauma-informed system prompt, and server-side refusal fallback. Nothing is logged or stored.
 - **On-device analyzer:** multilingual pattern rules (EN/SQ/ES) that combine signals (for example, a threat to share images plus a deadline is sextortion), used offline, by choice, or as a fallback.
 - **Escalation radar:** explainable scoring from frequency change, a least-squares severity trend, and danger flags.
-- **pdf-lib + qrcode** generate the report fully in the browser; **Vercel** hosts the app and functions; **Vitest** covers sealing, tamper detection, encryption, the safety space, backup and restore, the classifier, the radar and more (31 tests).
+- **pdf-lib + qrcode** generate the report fully in the browser; **Vercel** hosts the app and functions; **Vitest** covers sealing, tamper detection, encryption, the safety space, backup and restore, share packages, the classifier, the radar and both AI endpoints (39 tests).
 
 ## Challenges we ran into
 

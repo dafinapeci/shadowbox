@@ -7,6 +7,7 @@ export interface AnalyzeInput {
   text?: string;
   image?: { mime: string; dataB64: string };
   platform: Platform;
+  kind?: 'message' | 'screenshot' | 'link' | 'note';
   context?: string;
 }
 

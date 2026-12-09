@@ -5,6 +5,7 @@ import type { Key } from '../i18n/en';
 import { bundleSchema, matchFile, verifyBundle, type BundleReport, type CheckStatus } from '../lib/bundle';
 import { dataUrl } from '../lib/image';
 import { PublicHeader } from '../components/PublicHeader';
+import { isSharePackage, openSharePackage, WrongShareCodeError, type SharePackage } from '../lib/share';
 
 let rootsPromise: Promise<string[]> | undefined;
 function trustedRoots(): Promise<string[]> {
@@ -55,6 +56,24 @@ export function Verify() {
   const [raw, setRaw] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [fileResult, setFileResult] = useState<string | null>(null);
+  const [locked, setLocked] = useState<SharePackage | null>(null);
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState('');
+
+  async function unlock() {
+    if (!locked) return;
+    setBusy(true);
+    setCodeError('');
+    try {
+      const opened = await openSharePackage(locked, code);
+      setLocked(null);
+      setCode('');
+      await check(opened);
+    } catch (e) {
+      setBusy(false);
+      setCodeError(e instanceof WrongShareCodeError ? t('verify.wrongCode') : String(e));
+    }
+  }
 
   useEffect(() => {
     document.title = `${t('verify.title')} · ${t('app.name')}`;
@@ -71,7 +90,13 @@ export function Verify() {
 
   async function onBundleFile(f: File) {
     try {
-      await check(JSON.parse(await f.text()));
+      const data = JSON.parse(await f.text());
+      if (isSharePackage(data)) {
+        setReport(null);
+        setLocked(data);
+        return;
+      }
+      await check(data);
     } catch {
       setReport({ ok: false, formatOk: false, items: [] });
     }
@@ -99,7 +124,22 @@ export function Verify() {
           <p>{t('verify.intro')}</p>
         </div>
 
-        {!report && !busy && (
+        {locked && !busy && (
+          <form className="card stack" onSubmit={(e) => { e.preventDefault(); unlock(); }}>
+            <h2 style={{ fontSize: '1.2rem', margin: 0 }}>🔐 {t('verify.locked')}</h2>
+            <div className="field" style={{ maxWidth: 320 }}>
+              <label htmlFor="share-code">{t('verify.lockedHelp')}</label>
+              <input id="share-code" type="text" className="mono" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX-XXXX-XXXX" autoFocus />
+            </div>
+            {codeError && <p className="error-text" role="alert" style={{ margin: 0 }}>{codeError}</p>}
+            <div className="row">
+              <button className="btn btn-primary" disabled={code.replace(/[^a-z0-9]/gi, '').length < 12}>{t('verify.unlock')}</button>
+              <button type="button" className="btn btn-ghost" onClick={() => { setLocked(null); setCode(''); setCodeError(''); }}>{t('common.cancel')}</button>
+            </div>
+          </form>
+        )}
+
+        {!report && !busy && !locked && (
           <>
             <Drop onFile={onBundleFile} label={t('verify.drop')} sub={t('verify.choose')} />
             <div className="row">

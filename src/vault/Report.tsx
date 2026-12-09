@@ -5,6 +5,7 @@ import { useVault } from '../state/vault';
 import type { Audience } from '../lib/report';
 import { keyFingerprint } from '../lib/crypto';
 import type { Tab } from './VaultApp';
+import { SharePanel } from '../components/SharePanel';
 
 const AUDIENCES: Audience[] = ['police', 'school', 'lawyer', 'platform', 'self'];
 
@@ -80,6 +81,7 @@ export function Report({ go }: { go: (t: Tab) => void }) {
         </div>
         <p className="callout callout-warn small" style={{ margin: 0 }}>{t('report.downloadWarning')}</p>
       </div>
+      <SharePanel includeContent={includeContent} />
       <section className="card">
         <h3>{t('report.howToVerify')}</h3>
         <p>{t('report.howToVerifyBody', { url: verifyUrl })}</p>

@@ -61,7 +61,7 @@ export function VaultApp() {
           {tab === 'evidence' && <Evidence go={go} />}
           {tab === 'radar' && <Radar go={go} />}
           {tab === 'report' && <Report go={go} />}
-          {tab === 'help' && <Help />}
+          {tab === 'help' && <Help go={go} />}
           {tab === 'settings' && <Settings />}
         </div>
       </main>

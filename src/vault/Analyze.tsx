@@ -26,7 +26,7 @@ export function Analyze({ go }: { go: (t: Tab) => void }) {
   const { t, locale, formatDate } = useI18n();
   const { session, items, upsert, aiAvailable } = useVault();
   const { countryInfo } = usePrefs();
-  const [kind, setKind] = useState<Exclude<ItemKind, 'note'>>('message');
+  const [kind, setKind] = useState<ItemKind>('message');
   const [platform, setPlatform] = useState<Platform>('instagram');
   const [occurredAt, setOccurredAt] = useState(localDateTimeValue());
   const [sender, setSender] = useState('');
@@ -83,7 +83,7 @@ export function Analyze({ go }: { go: (t: Tab) => void }) {
   async function submit(e: FormEvent, explain: boolean) {
     e.preventDefault();
     if (!session) return;
-    const hasContent = (kind === 'message' && text.trim()) || (kind === 'screenshot' && file) || (kind === 'link' && url.trim());
+    const hasContent = ((kind === 'message' || kind === 'note') && text.trim()) || (kind === 'screenshot' && file) || (kind === 'link' && url.trim());
     if (!hasContent) return setError(t('analyze.needContent'));
     if (needsGate) return;
     setError('');
@@ -97,9 +97,10 @@ export function Analyze({ go }: { go: (t: Tab) => void }) {
       setStep('reading');
       const out = await getAnalysis(
         {
-          text: kind === 'message' ? text : kind === 'link' ? [url, text].filter(Boolean).join('\n') : text || undefined,
+          text: kind === 'message' || kind === 'note' ? text : kind === 'link' ? [url, text].filter(Boolean).join('\n') : text || undefined,
           image: kind === 'screenshot' && file ? await downscaleForAi(file) : undefined,
           platform,
+          kind,
           context: note || undefined,
         },
         useAi, locale, t, countryInfo.emergency,
@@ -203,9 +204,9 @@ export function Analyze({ go }: { go: (t: Tab) => void }) {
       <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="label" style={{ marginBottom: 6 }}>{t('analyze.kind')}</legend>
         <div className="segmented">
-          {(['message', 'screenshot', 'link'] as const).map((k) => (
+          {(['message', 'screenshot', 'link', 'note'] as const).map((k) => (
             <label key={k}>
-              <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} />
+              <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => { setKind(k); if (k === 'note') setPlatform('in_person'); else if (platform === 'in_person') setPlatform('instagram'); }} />
               <span>{t(`analyze.kind.${k}`)}</span>
             </label>
           ))}
@@ -238,8 +239,8 @@ export function Analyze({ go }: { go: (t: Tab) => void }) {
           </div>
         )}
         <div className="field">
-          <label htmlFor="text">{kind === 'message' ? t('analyze.text') : `${t('analyze.text')} (${t('common.optional')})`}</label>
-          <textarea id="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('analyze.textPlaceholder')} />
+          <label htmlFor="text">{kind === 'note' ? t('analyze.noteText') : kind === 'message' ? t('analyze.text') : `${t('analyze.text')} (${t('common.optional')})`}</label>
+          <textarea id="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={kind === 'note' ? t('analyze.noteTextPlaceholder') : t('analyze.textPlaceholder')} />
         </div>
         <div className="grid-2">
           <div className="field">

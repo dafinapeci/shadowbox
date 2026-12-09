@@ -324,3 +324,12 @@ html.hc .chip { background: #fff; color: #000; border: 1.5px solid #000; }
 .drop-active { outline: 3px dashed var(--plum); outline-offset: 8px; border-radius: var(--radius); background: var(--plum-soft); }
 .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
 .tab-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--lvl); margin-left: 6px; vertical-align: 2px; }
+.sos-card { border-color: #f3b8b2; background: #fff8f7; }
+html.hc .sos-card { background: #fff; border: 2px solid #000; }
+.share-code { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; background: var(--plum-soft); border-radius: var(--radius-sm); padding: 12px 14px; }
+.share-code strong { font-size: 1.45rem; letter-spacing: 0.08em; color: var(--plum-2); word-break: normal; }
+.chat { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; max-height: 460px; overflow-y: auto; }
+.bubble { border-radius: 16px; padding: 10px 14px; max-width: 88%; line-height: 1.5; }
+.bubble-user { align-self: flex-end; background: var(--plum); color: #fff; border-bottom-right-radius: 4px; }
+.bubble-assistant { align-self: flex-start; background: var(--paper); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+html.hc .bubble-user { background: #000; }

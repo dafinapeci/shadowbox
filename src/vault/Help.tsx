@@ -2,6 +2,9 @@
 import { useI18n } from '../i18n';
 import { usePrefs } from '../state/prefs';
 import { COUNTRIES, GLOBAL_RESOURCES } from '../data/resources';
+import { SosCard } from '../components/SosCard';
+import { AdviceChat } from '../components/AdviceChat';
+import type { Tab } from './VaultApp';
 
 export function HelpContent() {
   const { t } = useI18n();
@@ -48,12 +51,14 @@ export function HelpContent() {
   );
 }
 
-export function Help() {
+export function Help({ go }: { go?: (t: Tab) => void }) {
   const { t } = useI18n();
   return (
     <div className="stack">
       <div className="page-head"><h1>{t('help.title')}</h1><p>{t('help.intro')}</p></div>
+      <SosCard onSetUp={go ? () => go('settings') : undefined} />
       <HelpContent />
+      <AdviceChat />
       <section className="card" id="safety-plan">
         <h2 style={{ fontSize: '1.25rem' }}>{t('help.planTitle')}</h2>
         <ol style={{ paddingLeft: '1.3rem', margin: 0 }}>

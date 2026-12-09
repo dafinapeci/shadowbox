@@ -28,6 +28,11 @@ Built for **InnovateHER 2026 (Girls Who Code)**, track **Safety & Accessibility*
 | 📋 | **Report helper** | Under each explanation: a link to that platform's help centre and a ready-made factual statement (account, date, message, type, evidence fingerprint) to paste into a report form, an email or a police form. |
 | 🔎 | **Find anything** | Search messages, accounts and notes (accent-insensitive), filter by platform or "serious and dangerous only", oldest or newest first. Paste (Ctrl+V) or drag a screenshot straight onto the New screen. |
 | 🚨 | **Radar alerts** | When a newly saved message raises the danger level, she is told immediately, and the Radar tab shows a warning dot. |
+| 📝 | **Offline incidents** | Log what happened in person (followed home, waiting outside school) in her own words; it is explained, sealed and counted by the radar like any message. |
+| 🤝 | **Trusted person + SOS** | Save one trusted contact (encrypted). From Get help, one tap prepares an SOS text or WhatsApp message, with her current location if she wants, or calls them. |
+| 🔐 | **Locked share package** | Send the evidence to a lawyer, counsellor or friend as a locked file plus a 12-character code said separately (e.g. on a call). The verifier opens it with the code. Without it, the file reveals nothing. |
+| 💬 | **Ask for advice** | A private chat with Claude in Get help (never saved). She can choose to include a short summary of her situation (radar level and types, no messages). Four common questions have built-in answers in all three languages, so it still helps without AI or internet. |
+| 🔊 | **Read aloud** | Every explanation and advice answer can be read aloud with the device's own voice. |
 | 🆘 | **Get help** | Helplines by country (Kosovo, Albania, North Macedonia, US, UK, Ireland, Canada, Australia, Germany, Spain, India), global services (StopNCII, Take It Down…), and a safety-plan checklist. |
 | ♿ | **Accessible** | Three languages, plain language, keyboard and screen-reader friendly (labels, live regions, skip link, chart data table), text size, high contrast, reduced motion, mobile first. |
 
@@ -52,6 +57,8 @@ flowchart LR
     G --> H["/api/timestamp → DigiCert RFC 3161 (fingerprint only)"]
     H --> I["Encrypted vault (IndexedDB)"]
     I --> J["Escalation radar"]
+    I --> M["Locked share package"]
+    M --> L
     I --> K["PDF report + evidence file"]
     K --> L["/verify: INTACT or BROKEN, in the browser"]
 ```
@@ -63,8 +70,8 @@ flowchart LR
 - **Storage:** IndexedDB via [idb](https://github.com/jakearchibald/idb), encrypted per item
 - **AI:** [Claude](https://www.anthropic.com/claude) via the official Anthropic TypeScript SDK, with structured outputs (zod schema) and vision
 - **PDF:** [pdf-lib](https://pdf-lib.js.org), [qrcode](https://github.com/soldair/node-qrcode)
-- **API:** two serverless functions on Vercel (`api/analyze.ts`, `api/timestamp.ts`) plus `api/health.ts`
-- **Tests:** Vitest (31 tests: sealing, tamper detection, vault encryption, safety space, backup and restore, classifier in 3 languages, radar, filters, statements, API handling)
+- **API:** serverless functions on Vercel: `api/analyze.ts`, `api/advice.ts`, `api/timestamp.ts`, `api/health.ts`
+- **Tests:** Vitest (39 tests: sealing, tamper detection, vault encryption, safety space, backup and restore, share packages, SOS links, classifier in 3 languages, radar, filters, statements, both AI endpoints)
 
 ## Repository layout
 

@@ -20,6 +20,7 @@ export const analyzeRequestSchema = z
       })
       .optional(),
     platform: z.enum(PLATFORMS),
+    kind: z.enum(['message', 'screenshot', 'link', 'note']).optional(),
     locale: z.enum(['en', 'sq', 'es']),
     context: z.string().max(1000).optional(),
   })
@@ -64,7 +65,13 @@ export async function analyzeWithClaude(req: AnalyzeRequest): Promise<{ analysis
   }
   const parts = [`Platform: ${req.platform.replace('_', ' ')}`];
   if (req.context?.trim()) parts.push(`What she says about it: <context>${req.context.trim()}</context>`);
-  if (req.text?.trim()) parts.push(`The message she received: <message>${req.text.trim()}</message>`);
+  if (req.text?.trim()) {
+    parts.push(
+      req.kind === 'note'
+        ? `Her own account of something that happened offline: <account>${req.text.trim()}</account>`
+        : `The message she received: <message>${req.text.trim()}</message>`,
+    );
+  }
   if (req.image) parts.push('The screenshot above is what she received.');
   content.push({ type: 'text', text: parts.join('\n\n') });
 

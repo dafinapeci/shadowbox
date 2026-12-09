@@ -71,3 +71,16 @@ describe('POST /api/analyze', () => {
     expect(res.status).toBe(503);
   });
 });
+
+describe('POST /api/analyze with an offline note', () => {
+  it('tells the model it is her own account, not a received message', async () => {
+    parse.mockReset();
+    process.env.ANTHROPIC_API_KEY = 'test-key';
+    parse.mockResolvedValue({ stop_reason: 'end_turn', parsed_output: good, model: 'm' });
+    const { POST } = await import('../api/analyze');
+    await POST(new Request('http://x/api/analyze', { method: 'POST', body: JSON.stringify({ text: 'He followed me home', kind: 'note', platform: 'in_person', locale: 'en' }) }));
+    const text = JSON.stringify(parse.mock.calls[0]![0].messages);
+    expect(text).toContain('<account>He followed me home</account>');
+    expect(text).not.toContain('<message>');
+  });
+});

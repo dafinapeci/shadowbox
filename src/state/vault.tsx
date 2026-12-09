@@ -47,6 +47,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     setScreen('vault');
   }, []);
 
+  const stampRef = useRef<() => Promise<number>>(async () => 0);
+
   const refresh = useCallback(async () => {
     if (sessionRef.current) setItems(await listItems(sessionRef.current));
   }, []);
@@ -76,6 +78,19 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     setItems(await listItems(s));
     return added;
   }, []);
+
+  stampRef.current = stampMissing;
+
+  // Timestamps missed while offline are fetched as soon as possible, without her doing anything.
+  useEffect(() => {
+    if (!session) return;
+    if (navigator.onLine && items.some((i) => !i.seal.timestamp)) void stampRef.current();
+    const onOnline = () => void stampRef.current();
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+    // Only on open/close of the vault, not on every item change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session]);
 
   // Quick exit: Esc twice within a second.
   useEffect(() => {
