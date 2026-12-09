@@ -425,3 +425,8 @@ html.dark .disguise-card { background: #18221b; border-color: #2f4334; }
 }
 .public-header .row { flex-wrap: nowrap; }
 @media (max-width: 420px) { .public-header .brand { font-size: 1.1rem; } .public-header .lang-select { padding: 0.3rem; } }
+/* The hero phones are an illustration: same colours in every theme. */
+.phone { color: #221a2e; --ink: #221a2e; --ink-3: #6b6478; --line: #e4dcd2; --paper: #f7f3ee; --ok: #1f6f4a; --bad-soft: #fdecea; }
+.phone-vault .phone-body { background: #f7f3ee; }
+.mini-item, .mini-plant { color: #221a2e; }
+.mini-alert { color: #7a1510; }
