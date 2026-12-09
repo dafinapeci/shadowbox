@@ -6,13 +6,13 @@ Copy each section into the matching Devpost field. Replace everything in [bracke
 
 **Project name:** Shadowbox
 
-**Tagline (short):** Turn online harassment into evidence that holds up, hidden inside a plant app.
+**Tagline (short, max ~60 characters):** Harassment evidence that holds up, hidden in a plant app
 
 **Challenge track:** Safety & Accessibility
 
-**Try it:** [https://your-app.vercel.app/welcome] → **Try the demo** (passphrase `garden-demo-2026`; code word `moonflower`)
+**Try it:** [https://your-app.vercel.app/welcome]. On that page, follow the "2-minute tour" (demo passphrase `garden-demo-2026`, code word `moonflower`, safety passphrase `just-my-plants`).
 
-**Source code:** [https://github.com/your-org/shadowbox]
+**Source code:** [https://github.com/dafinapeci/shadowbox]
 
 **Built with:** react, typescript, vite, claude, anthropic-api, webcrypto, pkijs, rfc-3161, pdf-lib, indexeddb, vercel, vitest
 
@@ -28,81 +28,67 @@ Online harassment rarely starts with a threat. It starts with "why aren't you an
 
 [Add your own story here, in your words: why you two chose this problem. Judges value a real reason.]
 
-38% of women have personally experienced online violence, and 85% have seen it happen to other women (EIU, 2021). We wanted one tool that answers all three problems: it explains what is happening, makes the evidence trustworthy, and stays invisible.
+38% of women have personally experienced online violence, and 85% have seen it happen to other women (EIU, 2021). Shadowbox breaks down all three walls at once.
 
-## What it does (the problem and why it matters)
+## What it does
 
-**The problem:** victims of online harassment struggle to (a) recognise and name what is happening, (b) keep evidence that police, schools and platforms will accept, (c) see when things are escalating toward real danger, and (d) do any of this safely when their phone may be checked by the person hurting them.
+**The problem.** Victims of online harassment struggle to recognise and name what is happening, to keep evidence that police, schools and platforms will accept, to notice when it is escalating toward real danger, and to do any of this safely when their phone may be checked by the person hurting them.
 
-**Why it's important:** evidence and timing decide outcomes. Unverifiable screenshots get dismissed, deleted posts disappear, and escalation (more frequent and more serious contact, knowing where she is, threats to share images) is one of the clearest warning signs of offline danger. Young women are among the most targeted, and often the least sure of their options.
+**Why it matters.** Evidence and timing decide outcomes. Unverifiable screenshots get dismissed, posts get deleted, and escalation (more frequent and more serious contact, knowing where she is, new accounts after blocks, threats to share images) is one of the clearest warning signs of offline danger.
 
-**Shadowbox:**
+**Three ideas make Shadowbox different:**
 
-- **🌱 Hides in plain sight.** It looks and works like *Sprout*, a plant-watering tracker. Adding a plant named with her secret code word opens Shadowbox. Pressing Esc twice, or tapping "Leave quickly", returns to the plants instantly. Everything is encrypted on her device with her passphrase.
-- **🔍 Explains the abuse.** She pastes a message or adds a screenshot. Claude names the type of abuse (threat, sextortion, stalking, doxxing, impersonation, controlling behaviour and more), rates severity 0–5, flags danger signs, and tells her what to do next, which option to choose on that platform's report menu, and a one-line legal note, in plain language, in English, Albanian or Spanish. Every explanation says: *this is not your fault*. An on-device analyzer is always available if she doesn't want anything to leave her phone.
-- **🔒 Seals the evidence.** Each item is fingerprinted (SHA-256), signed (ECDSA), chained to the previous one, and timestamped by an independent RFC 3161 authority (DigiCert). Only the fingerprint leaves the device.
-- **📈 Warns about escalation.** The radar reads the whole history and explains its level: *Calm, Keep watching, Getting worse, Danger signs*. Each reason is listed: "4 incidents in the last 7 days (the week before: 2)", "the sender knows where you are", "threats to share private images".
-- **📄 Builds the report.** One tap creates a PDF for the police, a school, a lawyer or a platform, with timeline, screenshots, severity chart, seals, timestamps and a QR code. It can be made with fingerprints only, to prove what she has without revealing it.
-- **✅ Lets anyone verify it.** The public verifier shows **INTACT** or **BROKEN** and pinpoints the exact item that was edited, removed or reordered, all inside the browser.
-- **🛡️ Protects her under pressure.** A second "safety passphrase" opens an empty, normal-looking space if she is forced to unlock the app. An encrypted backup lets her restore everything on a new phone.
-- **📋 Helps her report it.** Each explanation links to the platform's help centre and gives a ready-made factual statement to paste into a report form, an email or a police form.
-- **🔎 Keeps it manageable.** She can search messages, accounts and notes, filter by platform or seriousness, and paste or drop screenshots straight in. If a new message raises the danger level, the app tells her immediately.
-- **💬 Answers her questions.** "Ask for advice" is a private chat with Claude that is never saved. Built-in answers to the four most common questions work even offline.
-- **🤝 Brings help fast.** One trusted contact, one tap: an SOS text or WhatsApp message with her location. She can log offline incidents too, such as being followed home or someone waiting outside her school.
-- **🔐 Shares safely.** A locked evidence package for a lawyer or counsellor, opened on the verifier with a code she says over the phone.
-- **🔊 Reads aloud.** Every explanation can be listened to, for accessibility and for moments when reading is too much.
-- **📥 Imports a whole WhatsApp chat.** Long chats are where most harassment lives. She exports the chat, picks the person, and hundreds of messages are explained and sealed in seconds, with the original export kept as evidence.
-- **🕙 Shows when it happens,** for example "85% of incidents happen between 20:00 and 00:00", to plan around it and to strengthen a report.
-- **✅ Tracks what she has done** (reported, blocked, police, told someone) per item, and puts it in the report.
-- **⬛ Hides parts of screenshots** for reports, such as her own number or a friend's name, while the sealed original stays intact.
-- **🌙 Dark mode** for comfort and discretion at night.
-- **👥 Sees through new accounts.** She can link accounts that belong to the same person; the radar then flags block evasion, one of the clearest signs someone won't stop.
-- **🌤️ Checks in on her.** A private daily "How are you feeling?" with a two-week view, and gentle encouragement to reach out after several hard days.
-- **📳 Shake to leave** on phones, in addition to the Leave button and Esc twice.
-- **🗂️ Shares only what's needed.** She chooses which items go into a report; the rest remain as fingerprints so the record is still provably complete.
-- **🆘 Connects her to help.** Helplines for 11 countries plus global services (StopNCII, Take It Down), and a safety-plan checklist.
+1. **🌱 It hides in plain sight.** Shadowbox *is* a working plant-watering app called Sprout. Adding a plant named with her secret code word opens it. If she is forced to unlock it, a **safety passphrase** opens an empty, normal-looking space. "Leave quickly", Esc twice or shaking the phone returns to the plants instantly.
+2. **🔒 Its evidence holds up.** Every item is fingerprinted, signed, chained to the one before and stamped by an independent timestamp authority (DigiCert, RFC 3161). One timestamp on the newest item proves every earlier item already existed. Anyone can drop the evidence file into the public verifier and see **INTACT**, or **BROKEN** with the exact item that was changed, all in their own browser.
+3. **📈 It sees the pattern before it becomes danger.** The escalation radar reads the whole history (frequency, severity trend, danger flags, time of day, one person behind several accounts) and explains every warning in plain words, then points to help.
 
-## How we built it (how the solution works and technologies used)
+**Everything else, by what she needs:**
 
-- **React 19 + TypeScript + Vite** single-page app, plain CSS design system, lazy-loaded so the disguise loads first.
-- **WebCrypto** for everything sensitive: AES-256-GCM encryption with a PBKDF2 key (600k iterations), SHA-256 fingerprints, ECDSA P-256 signatures. The vault lives in **IndexedDB** under plant-app names.
-- **One timestamp covers the whole chain:** each record contains the hash of the previous one, so a trusted timestamp on the newest record proves every earlier record already existed. The verifier checks the chain and shows the coverage item by item.
-- **RFC 3161 trusted timestamps:** a tiny serverless function builds the timestamp request with **PKI.js** and forwards only the hash to DigiCert (FreeTSA as fallback). The browser verifies the authority's CMS signature and certificate chain against bundled root certificates.
-- **Claude (Anthropic API)** through the official TypeScript SDK in a serverless function: vision for screenshots, **structured outputs** validated with a zod schema, a trauma-informed system prompt, and server-side refusal fallback. Nothing is logged or stored.
-- **On-device analyzer:** multilingual pattern rules (EN/SQ/ES) that combine signals (for example, a threat to share images plus a deadline is sextortion), used offline, by choice, or as a fallback.
-- **Escalation radar:** explainable scoring from frequency change, a least-squares severity trend, and danger flags.
-- **pdf-lib + qrcode** generate the report fully in the browser; **Vercel** hosts the app and functions; **Vitest** covers sealing, tamper detection, encryption, the safety space, backup and restore, share packages, the classifier, the radar and both AI endpoints (53 tests).
+- **Understand it.** Claude explains a pasted message or screenshot: the type of abuse, severity 0–5, danger signs, what to do next, which report option to choose on that platform, and a one-line legal note, in English, Albanian or Spanish, always starting with *this is not your fault*. An on-device mode sends nothing anywhere. "Ask for advice" is a private chat with built-in answers that work offline. Every answer can be read aloud.
+- **Collect it.** Paste or drop screenshots, log offline incidents (followed home, waiting outside school), or **import a whole WhatsApp chat** and seal hundreds of messages in seconds, keeping the original export. Search, filter, link accounts to one person, and hide parts of screenshots (her own number, a friend's name) for reports while the sealed original stays intact.
+- **Act on it.** A PDF report tailored to the police, a school, a lawyer or a platform, with only the items she chooses. A ready-made statement to paste into any report form. A **locked share package** for a lawyer, opened with a code she says on the phone. Case tracking (reported, blocked, police, told someone).
+- **Stay safe.** One-tap SOS to a trusted person with her location, help lines for 11 countries, a safety plan, a private daily wellbeing check-in with a gentle nudge toward support, encrypted backup and restore, and an under-18 safeguard that never stores intimate images of minors.
+
+## How we built it
+
+- **React 19 + TypeScript + Vite** single-page app with a hand-made CSS design system (light, dark and high contrast), lazy-loaded so the disguise appears first. After the first visit it also works offline.
+- **WebCrypto** for everything sensitive: AES-256-GCM with a PBKDF2 key (600,000 rounds), SHA-256, ECDSA P-256. The vault lives in **IndexedDB** under plant-app names; the safety space is a second, separately encrypted space.
+- **RFC 3161 timestamps:** a tiny serverless function builds the request with **PKI.js** and forwards only the hash to DigiCert (FreeTSA as fallback). The browser verifies the authority's CMS signature and certificate chain against bundled roots. Because records are hash-chained, one timestamp covers the whole chain, and the verifier shows the coverage item by item.
+- **Claude via the Anthropic API** (official TypeScript SDK) in serverless functions: vision for screenshots, **structured outputs** validated by a zod schema, trauma-informed system prompts, and server-side refusal fallback. Nothing is logged or stored.
+- **On-device analyzer:** multilingual rules (EN/SQ/ES) that combine signals, for example a threat to share images plus a deadline is sextortion.
+- **Explainable radar:** frequency change, least-squares severity trend, danger flags, a time-of-day window and linked accounts. No black box.
+- **pdf-lib + qrcode** build the report in the browser. **fflate** reads iPhone chat exports. **Vercel** hosts the app and functions. **Vitest**: 53 tests, including verifying a real DigiCert token.
 
 ## Challenges we ran into
 
-- **Safety vs. usefulness.** Evidence must be kept, but not where an abuser can find it. We designed the disguise so that the URL, tab title, browser storage names and history never reveal Shadowbox, and added quick exit and auto-lock.
-- **Making "proof" real, not decorative.** Getting RFC 3161 tokens verified in the browser meant parsing CMS with PKI.js. DigiCert's tokens include a cross-signed root that broke chain validation until we handled it. FreeTSA was down during development, so we built in a fallback order.
-- **Never storing child sexual abuse material.** Every screenshot passes a gate first: if it might show someone under 18 in a sexual way, it is discarded and she is guided to Take It Down and the police.
-- **Explaining without frightening or blaming.** We wrote the AI instructions so it never repeats slurs, never questions her choices, and only marks "urgent" when there are real signs of immediate danger.
-- **Three languages, one codebase,** with TypeScript enforcing that every string exists in every language.
+- **Safety versus usefulness.** Evidence has to be kept, but not where an abuser can find it. The URL, tab title, browser storage names and history never reveal Shadowbox, and a forced unlock reveals only an empty space.
+- **Making proof real, not decorative.** Verifying RFC 3161 tokens in the browser meant parsing CMS with PKI.js. DigiCert's tokens carry a cross-signed root that broke chain validation until we handled it. FreeTSA was down during development, so we built a fallback order.
+- **Never storing child sexual abuse material.** Every screenshot passes a gate first. If it might show someone under 18 in a sexual way, it is discarded and she is guided to Take It Down and the police.
+- **Explaining without frightening or blaming.** The AI never repeats slurs, never questions her choices, and only says "urgent" when there are real signs of immediate danger.
+- **Real-world messiness.** WhatsApp exports differ by phone, language and clock format, and we parse Android, iPhone and US formats, with a manual switch for ambiguous dates.
 
 ## Accomplishments that we're proud of
 
 - A tampered evidence file is caught at the **exact item** that was changed, and anyone can check it without an account.
-- The disguise is a **genuinely working app**, not a fake screen.
-- It works **without AI and without internet**: sealing still happens offline, and the timestamps are added later.
-- It is accessible by design: keyboard, screen reader, text size, high contrast, reduced motion, mobile first.
+- The disguise is a **genuinely working app**, and the safety passphrase holds up under pressure.
+- It works **without AI and without internet**: sealing happens offline and the timestamp follows later.
+- It is accessible by design: three languages, read aloud, keyboard and screen reader, large text, high contrast, dark mode, mobile first.
 
 ## What we learned
 
-How digital evidence is actually judged (integrity, time, chain of custody), how trusted timestamping works, how to write AI instructions for sensitive, trauma-informed use, and how much privacy decisions shape every screen.
+How digital evidence is judged (integrity, time, chain of custody), how trusted timestamping works, how to write AI instructions for sensitive, trauma-informed use, and how much safety and privacy decisions shape every single screen.
 
-## What's next for Shadowbox (what we would improve or add)
+## What's next for Shadowbox
 
-- Capture posts directly from platforms with cryptographic proofs (e.g. TLSNotary), so screenshots aren't needed.
-- Send the encrypted backup straight to a trusted contact or advocate, and a share link for support organisations.
-- More languages and countries, verified with local NGOs and helplines.
-- A native app with a share-sheet "Save to Sprout" and a panic gesture.
-- Partnerships with schools and helplines so reports land with someone who can act.
+- Capture posts directly from platforms with cryptographic proofs (e.g. TLSNotary), so screenshots are no longer needed.
+- Send the encrypted backup straight to a trusted contact, and a secure inbox for support organisations.
+- More languages and countries, with help lines verified by local NGOs.
+- A native app with a share-sheet "Save to Sprout".
+- Partnerships with schools and help lines so reports reach someone who can act.
 
 ## Acknowledgments
 
-- **AI assistance:** built with help from **Claude Code** (Anthropic) for code, tests and documentation. In-app explanations are generated by **Claude** via the Anthropic API.
-- **Libraries and services:** React, Vite, PKI.js, asn1js, pdf-lib, qrcode, idb, zod, Anthropic SDK, Vitest, Fraunces & Inter fonts; DigiCert and FreeTSA timestamp services; Vercel.
+- **AI assistance:** built with help from **Claude Code** (Anthropic) for code, tests and documentation. In-app explanations and advice are generated by **Claude** through the Anthropic API.
+- **Libraries and services:** React, Vite, PKI.js, asn1js, pdf-lib, qrcode, idb, zod, fflate, the Anthropic SDK, Vitest, the Fraunces and Inter fonts; DigiCert and FreeTSA timestamp services; Vercel.
 - **Statistic:** Economist Intelligence Unit (2021), *Measuring the prevalence of online violence against women*.
 - The demo case (Lena) is fictional.

@@ -386,8 +386,10 @@ html.dark .sprout .lang-select, html.dark .sprout input { background: #121a14; }
 html.dark .radar-calm { --lvl: #5fc4c5; } html.dark .radar-watch { --lvl: #f2c26b; }
 html.dark .radar-rising { --lvl: #f59a6a; } html.dark .radar-danger { --lvl: #ff8f84; }
 .guide { border-color: #d8c6ea; margin-bottom: 18px; }
-.guide-steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
-.guide-steps button { all: unset; box-sizing: border-box; display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--line); cursor: pointer; background: var(--card); }
+.guide-steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.guide-steps li { display: flex; }
+.guide-steps .feature-icon { flex: none; width: 34px; height: 34px; font-size: 17px; margin: 0; }
+.guide-steps button { all: unset; box-sizing: border-box; display: flex; height: 100%; gap: 10px; align-items: flex-start; width: 100%; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--line); cursor: pointer; background: var(--card); }
 .guide-steps button:hover { background: var(--plum-soft); }
 .guide-steps button:focus-visible { outline: 3px solid var(--focus); }
 .guide-steps strong { display: block; }
@@ -402,3 +404,24 @@ html.dark .radar-rising { --lvl: #f59a6a; } html.dark .radar-danger { --lvl: #ff
 .pick-list label:hover { background: var(--plum-soft); }
 .pick-list input { width: 18px; height: 18px; accent-color: var(--plum); }
 .pick-text { flex: 1 1 100%; color: var(--ink-2); padding-left: 28px; }
+.tour { border: 2px solid #d8c6ea; background: linear-gradient(180deg, var(--plum-soft), var(--card) 70%); }
+.tour ol { margin: 0; padding-left: 1.3rem; display: grid; gap: 6px; }
+.features { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 12px; }
+.disguise-card { background: #eef6ea; border-color: #d6e6cf; }
+html.dark .disguise-card { background: #18221b; border-color: #2f4334; }
+@media (max-width: 600px) {
+  .filter-bar { gap: 8px; }
+  .filter-bar .field:first-child { flex: 1 1 100% !important; }
+  .filter-bar .field:not(:first-child) { flex: 1 1 40% !important; min-width: 0; }
+  .filter-bar select { padding-left: 0.5rem; padding-right: 0.5rem; }
+}
+.hero-visual { max-width: 100%; overflow: hidden; padding: 16px 0; }
+.verify-short { display: none; }
+@media (max-width: 600px) {
+  .phone { width: min(160px, 40vw); }
+  .verify-long { display: none; }
+  .verify-short { display: inline; }
+  .public-header .wrap { min-height: 60px; }
+}
+.public-header .row { flex-wrap: nowrap; }
+@media (max-width: 420px) { .public-header .brand { font-size: 1.1rem; } .public-header .lang-select { padding: 0.3rem; } }

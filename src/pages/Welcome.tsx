@@ -4,9 +4,15 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { useVault } from '../state/vault';
 import { createVault, vaultExists, DEFAULT_CODE_WORD } from '../lib/vault';
-import { DEMO_PASSPHRASE, loadDemoCase } from '../lib/demo';
+import { DEMO_PASSPHRASE, DEMO_SAFETY_PASSPHRASE, loadDemoCase } from '../lib/demo';
 import { PublicHeader } from '../components/PublicHeader';
 import { HeroVisual } from '../components/HeroVisual';
+import { Rich } from '../components/Rich';
+
+const FEATURES = [
+  ['🔍', 'ai'], ['🔒', 'seal'], ['📈', 'radar'], ['📥', 'import'], ['✅', 'report'],
+  ['🔐', 'share'], ['🌱', 'safety'], ['🆘', 'help'], ['♿', 'access'],
+] as const;
 
 const STEP_ICONS = ['🔍', '🔒', '📈', '📄'];
 
@@ -29,7 +35,7 @@ export function Welcome() {
     }
     setProgress({ n: 0, total: 1 });
     const session = await createVault(DEMO_PASSPHRASE);
-    await loadDemoCase(session, [], locale, (n, total) => setProgress({ n, total }));
+    await loadDemoCase(session, [], locale, (n, total) => setProgress({ n, total }), true);
     await open(session);
     navigate('/', { replace: true });
   }
@@ -63,6 +69,19 @@ export function Welcome() {
         </section>
 
         <section className="section">
+          <div className="wrap">
+            <div className="card tour">
+              <h2>🧭 {t('tour.title')}</h2>
+              <ol>
+                {([1, 2, 3, 4, 5, 6] as const).map((n) => (
+                  <li key={n}><Rich text={t(`tour.s${n}`, { word: DEFAULT_CODE_WORD, safety: DEMO_SAFETY_PASSPHRASE })} /></li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <section className="section">
           <div className="wrap grid-2">
             <div className="card">
               <h2>{t('welcome.problemTitle')}</h2>
@@ -92,8 +111,23 @@ export function Welcome() {
         </section>
 
         <section className="section">
+          <div className="wrap">
+            <h2>{t('features.title')}</h2>
+            <div className="features">
+              {FEATURES.map(([icon, k]) => (
+                <div className="card card-tight" key={k}>
+                  <div className="feature-icon" aria-hidden="true">{icon}</div>
+                  <h3 style={{ margin: '0 0 4px' }}>{t(`features.${k}`)}</h3>
+                  <p className="small muted" style={{ margin: 0 }}>{t(`features.${k}Text`)}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="section">
           <div className="wrap grid-2">
-            <div className="card" style={{ background: '#eef6ea', borderColor: '#d6e6cf' }}>
+            <div className="card disguise-card">
               <h2>🌱 {t('welcome.disguiseTitle')}</h2>
               <p style={{ margin: 0 }}>{t('welcome.disguise')}</p>
             </div>

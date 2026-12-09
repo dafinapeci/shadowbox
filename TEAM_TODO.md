@@ -11,7 +11,8 @@ Deadline: **Dec 13, 23:00 (GMT+1)**, the earlier of the two times Devpost shows.
 5. **Check the helpline numbers** in `src/data/resources.ts`. Entries marked `checked: false` (Kosovo DV line `0800 11 112`, North Macedonia SOS `15 315`) must be confirmed or removed. Also confirm Albania's emergency number (set to `112`; police `129`).
 6. **Read the Albanian translation** (`src/i18n/sq.ts`) and fix anything that sounds unnatural. Spanish (`es.ts`) is lower priority.
 7. **Record the video** using `DEMO_SCRIPT.md` (2–3 min). Upload to YouTube (unlisted is fine).
-8. **Take screenshots** (Devpost needs at least one): landing hero, Sprout, an AI result with the urgent banner, Evidence timeline, Radar, a PDF page, and the verifier showing BROKEN.
+8. **Take screenshots** (Devpost needs at least one) following the shot list at the end of `DEMO_SCRIPT.md`.
+   Also replace `[LIVE-URL]` at the top of `README.md` with your Vercel address.
 9. **Fill Devpost** from `DEVPOST.md`: replace the [brackets], add your own "why we built this" in your words, pick the Safety & Accessibility track, and add both team members.
 
 ## Good to do

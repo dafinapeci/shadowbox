@@ -73,6 +73,13 @@ export const DEMO_TEXT: Record<'sq' | 'es', DemoText[]> = {
       platformReportReason: 'Raporto kontaktin > Ngacmim',
       legalNote: 'Pritja e dikujt pasi e ke kërcënuar mund të jetë përndjekje, vepër penale në shumë vende.',
     },
+    {
+      summary: 'Dikush që e kishe bllokuar të priti jashtë bibliotekës dhe të ndoqi deri te stacioni i autobusit.',
+      whyItMatters: 'Ndjekja personalisht pas ngacmimit online është përshkallëzim serioz. Tregon se e njeh rutinën tënde.',
+      nextSteps: ['Shëno kush e pa (ti e ke bërë: Ema) dhe kërkoji t\'i mbajë mend detajet.', 'Shmang të dalësh vetëm në atë orë për një kohë.', 'Njofto sigurimin e universitetit dhe mendo ta raportosh në polici.', 'Bëj një plan sigurie me një linjë ndihme.'],
+      platformReportReason: 'Nuk është në platformë: raportoje në polici ose te sigurimi i kampusit',
+      legalNote: 'Ndjekja e përsëritur e dikujt mund të jetë vepra penale e përndjekjes në shumë vende.',
+    },
   ],
   es: [
     {
@@ -130,6 +137,13 @@ export const DEMO_TEXT: Record<'sq' | 'es', DemoText[]> = {
       nextSteps: ['Si estás en peligro, llama al 112 ahora.', 'No salgas sola: pide a una amiga o a seguridad que te acompañe, o usa otra salida.', 'Avisa hoy a la seguridad de la facultad o a la policía y enséñales estas pruebas.', 'Haz un plan de seguridad con una línea de apoyo.'],
       platformReportReason: 'Denunciar contacto > Acoso',
       legalNote: 'Esperar a alguien después de amenazarle puede ser acecho, un delito en muchos países.',
+    },
+    {
+      summary: 'Alguien a quien habías bloqueado te esperó fuera de la biblioteca y te siguió hasta la parada del autobús.',
+      whyItMatters: 'Seguirte en persona después del acoso en línea es una escalada grave. Muestra que conoce tu rutina.',
+      nextSteps: ['Anota quién lo vio (tú lo hiciste: Ema) y pídele que recuerde los detalles.', 'Evita ir sola a esa hora durante un tiempo.', 'Avisa a la seguridad de la universidad y piensa en denunciarlo a la policía.', 'Haz un plan de seguridad con una línea de apoyo.'],
+      platformReportReason: 'No es en una plataforma: denúncialo a la policía o a la seguridad del campus',
+      legalNote: 'Seguir a alguien de forma repetida puede ser delito de acecho en muchos países.',
     },
   ],
 };

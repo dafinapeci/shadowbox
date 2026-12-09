@@ -209,8 +209,8 @@ describe('evidence filters', () => {
 describe('demo translations', () => {
   it('has an Albanian and a Spanish explanation for every demo item', async () => {
     const { DEMO_TEXT } = await import('../src/lib/demoText');
-    expect(DEMO_TEXT.sq).toHaveLength(8);
-    expect(DEMO_TEXT.es).toHaveLength(8);
+    expect(DEMO_TEXT.sq).toHaveLength(9);
+    expect(DEMO_TEXT.es).toHaveLength(9);
     for (const d of [...DEMO_TEXT.sq, ...DEMO_TEXT.es]) expect(d.nextSteps.length).toBeGreaterThanOrEqual(3);
   });
 });

@@ -1,5 +1,5 @@
 // Escalation radar: level, reasons, a severity timeline and what to do next.
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useI18n, type TFunction } from '../i18n';
 import type { Key } from '../i18n/en';
 import { useVault } from '../state/vault';
@@ -84,6 +84,8 @@ export function Radar({ go }: { go: (t: Tab) => void }) {
   const { items, aliases } = useVault();
   const radar = useMemo(() => computeRadar(items, undefined, aliases), [items, aliases]);
   const maxCat = Math.max(1, ...radar.categories.map((c) => c.count));
+  const [allReasons, setAllReasons] = useState(false);
+  const shownReasons = allReasons ? radar.reasons : radar.reasons.slice(0, 5);
 
   return (
     <div className="stack">
@@ -91,9 +93,11 @@ export function Radar({ go }: { go: (t: Tab) => void }) {
         <h1>{t('radar.title')}</h1>
         <p>{t('radar.intro')}</p>
       </div>
-      <WellbeingCard onHelp={() => go('help')} />
       {!radar.enough ? (
-        <div className="card"><p style={{ margin: 0 }}>{t('radar.notEnough')}</p></div>
+        <>
+          <div className="card"><p style={{ margin: 0 }}>{t('radar.notEnough')}</p></div>
+          <WellbeingCard onHelp={() => go('help')} />
+        </>
       ) : (
         <>
           <section className={`card radar-${radar.level} stack`} aria-live="polite">
@@ -109,8 +113,13 @@ export function Radar({ go }: { go: (t: Tab) => void }) {
               <div>
                 <h3>{t('radar.why')}</h3>
                 <ul className="reasons">
-                  {radar.reasons.map((r) => <li key={r.key}>{t(r.key as Key, r.params)}</li>)}
+                  {shownReasons.map((r) => <li key={r.key}>{t(r.key as Key, r.params)}</li>)}
                 </ul>
+                {radar.reasons.length > 5 && (
+                  <button className="btn btn-ghost btn-small" style={{ marginTop: 6 }} aria-expanded={allReasons} onClick={() => setAllReasons(!allReasons)}>
+                    {allReasons ? t('evidence.showLess') : t('radar.moreReasons', { n: radar.reasons.length - 5 })}
+                  </button>
+                )}
               </div>
             )}
             {(radar.level === 'rising' || radar.level === 'danger') && (
@@ -124,6 +133,7 @@ export function Radar({ go }: { go: (t: Tab) => void }) {
               </div>
             )}
           </section>
+          <WellbeingCard onHelp={() => go('help')} />
           <section className="card">
             <SeverityChart points={radar.points} t={t} formatDate={formatDate} />
           </section>

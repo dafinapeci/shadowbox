@@ -115,10 +115,10 @@ export function computeRadar(items: EvidenceItem[], now = new Date(), aliases: A
 
   const who = people(dated.map((i) => i.content.sender), aliases);
   const accountCount = who.reduce((n, p) => n + p.accounts.length, 0);
-  if (accountCount >= 2) reasons.push({ key: 'radar.reason.accounts', params: { n: accountCount }, weight: 6 });
   // One person behind several accounts is a strong sign they are evading blocks and won't stop.
   const multi = who.find((p) => p.accounts.length >= 2);
   if (multi) reasons.push({ key: 'radar.reason.samePerson', params: { n: multi.accounts.length }, weight: 14 });
+  else if (accountCount >= 2) reasons.push({ key: 'radar.reason.accounts', params: { n: accountCount }, weight: 6 });
 
   const spanDays = Math.round(
     (new Date(dated[dated.length - 1]!.content.occurredAt).getTime() - new Date(dated[0]!.content.occurredAt).getTime()) / DAY,

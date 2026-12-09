@@ -6,7 +6,14 @@ import { randomId, sha256Hex } from './crypto';
 import { toB64 } from './encoding';
 import { fetchTimestamp, makeSeal } from './seal';
 import { saveItem, type VaultSession } from './vault';
-import type { Analysis, AnalysisCore, EvidenceContent, EvidenceItem, Platform } from './types';
+import type { Analysis, AnalysisCore, CaseAction, EvidenceContent, EvidenceItem, Platform } from './types';
+import { link } from './aliases';
+import { setSecure, getSecure } from './securePrefs';
+import { setSafetyPassphrase } from './vault';
+import { localDay, type MoodEntry } from './mood';
+
+/** Opens an empty space when used instead of the demo passphrase. */
+export const DEMO_SAFETY_PASSPHRASE = 'just-my-plants';
 
 export const DEMO_PASSPHRASE = 'garden-demo-2026';
 
@@ -21,6 +28,8 @@ interface DemoEntry {
   screenshot?: { title: string; lines: string[] };
   note?: string;
   analysis: AnalysisCore;
+  /** Things she already did, as days ago. */
+  actions?: Partial<Record<CaseAction, number>>;
 }
 
 const STEPS_BASIC = [
@@ -33,6 +42,7 @@ const ENTRIES: DemoEntry[] = [
   {
     daysAgo: 20, hour: 22, platform: 'instagram', sender: '@alex.r_92', kind: 'message',
     text: 'Why are you ignoring me?? Answer me. ANSWER ME',
+    actions: { reported_platform: 19, blocked: 19 },
     analysis: {
       isAbusive: true, categories: ['unwanted_contact'], severity: 2, riskFlags: ['repeated_contact'], urgent: false,
       summary: 'The sender is demanding that you reply and is angry that you are not answering.',
@@ -57,6 +67,7 @@ const ENTRIES: DemoEntry[] = [
   {
     daysAgo: 13, hour: 23, platform: 'whatsapp', sender: '+383 4• ••• 117 (unknown number)', kind: 'message',
     text: "You blocked me? Cute. You can't hide from me.",
+    actions: { blocked: 13 },
     analysis: {
       isAbusive: true, categories: ['unwanted_contact', 'threat'], severity: 3, riskFlags: ['new_account_or_ban_evasion', 'repeated_contact'], urgent: false,
       summary: 'After you blocked the sender, he contacted you from a new number and said you cannot hide from him.',
@@ -94,6 +105,7 @@ const ENTRIES: DemoEntry[] = [
   {
     daysAgo: 5, hour: 12, platform: 'instagram', sender: '@lena.k.private', kind: 'link',
     url: 'https://www.instagram.com/lena.k.private', text: 'Fake profile using my name and my photos, following my classmates.',
+    actions: { reported_platform: 4 },
     note: 'Three friends told me they got follow requests from it.',
     analysis: {
       isAbusive: true, categories: ['impersonation'], severity: 4, riskFlags: ['knows_personal_info', 'new_account_or_ban_evasion'], urgent: false,
@@ -107,6 +119,7 @@ const ENTRIES: DemoEntry[] = [
   {
     daysAgo: 3, hour: 23, platform: 'whatsapp', sender: '+383 4• ••• 117 (unknown number)', kind: 'screenshot',
     screenshot: { title: '+383 4• ••• 117', lines: ['I still have the photos you sent me.', 'Unblock me by Friday or your', 'whole faculty sees them.'] },
+    actions: { told_someone: 2 },
     analysis: {
       isAbusive: true, categories: ['sextortion', 'image_based_abuse', 'threat'], severity: 5, riskFlags: ['threat_to_share_images', 'demands_or_ultimatum'], urgent: false,
       summary: 'The sender is threatening to share private photos with your faculty unless you unblock him by Friday.',
@@ -127,6 +140,19 @@ const ENTRIES: DemoEntry[] = [
       platformReportReason: 'Report contact > Harassment',
       legalNote: 'Waiting for someone after threatening them can be stalking, a crime in many countries.',
     },
+  },
+  {
+    daysAgo: 6, hour: 19, platform: 'in_person', sender: 'Alex (in person)', kind: 'note',
+    text: 'He was waiting outside the library when I left at 19:00 and followed me to the bus stop. My friend Ema saw it.',
+    analysis: {
+      isAbusive: true, categories: ['stalking'], severity: 4, riskFlags: ['mentions_location'], urgent: false,
+      summary: 'Someone you had blocked waited for you outside the library and followed you to the bus stop.',
+      whyItMatters: 'Following you in person after online harassment is a serious escalation. It shows he knows your routine.',
+      nextSteps: ['Write down who saw it (you did: Ema) and ask her to remember the details.', 'Avoid going alone at that time for a while.', 'Tell university security and consider reporting it to the police.', 'Make a safety plan with a support line.'],
+      platformReportReason: 'Not on a platform: report it to the police or campus security',
+      legalNote: 'Following someone repeatedly can be the crime of stalking in many countries.',
+    },
+    actions: { told_someone: 5 },
   },
 ];
 
@@ -177,6 +203,8 @@ export async function loadDemoCase(
   existing: EvidenceItem[],
   locale: Locale,
   onProgress?: (n: number, total: number) => void,
+  /** A brand-new demo vault: also add mood history and a safety passphrase. */
+  fresh = false,
 ): Promise<void> {
   const now = Date.now();
   let previous = [...existing].sort((a, b) => a.seal.record.index - b.seal.record.index).pop()?.seal;
@@ -208,16 +236,35 @@ export async function loadDemoCase(
     const seal = await makeSeal(content, previous, session.privateJwk);
     previous = seal;
     const analysis: Analysis = { ...e.analysis, ...translated, source: 'demo', analyzedAt: new Date().toISOString(), locale };
-    const item: EvidenceItem = { id: randomId(), content, seal, analysis, ...(file ? { file } : {}), ...(e.note ? { note: e.note } : {}) };
+    const actions = e.actions ? Object.fromEntries(Object.entries(e.actions).map(([k, d]) => [k, new Date(now - d! * 86_400_000).toISOString()])) : undefined;
+    const item: EvidenceItem = { id: randomId(), content, seal, analysis, ...(file ? { file } : {}), ...(e.note ? { note: e.note } : {}), ...(actions ? { actions } : {}) };
     await saveItem(session, item);
     saved.push(item);
     onProgress?.(++step, total);
   }
 
-  // Timestamps after sealing, so a slow network never blocks the demo.
-  for (const item of saved) {
-    const ts = await fetchTimestamp(item.seal.sealHash);
-    if (ts) await saveItem(session, { ...item, seal: { ...item.seal, timestamp: ts } });
-    onProgress?.(++step, total);
+  // The accounts all belong to the same person.
+  const aliases = await getSecure<Record<string, string>>(session, 'roots', {});
+  await setSecure(session, 'roots', link(aliases, ['@alex.r_92', '@alex.r_92_backup', '+383 4• ••• 117 (unknown number)', 'Alex (in person)'], 'Alex (ex)'));
+
+  // Timestamps after sealing, in parallel, so a slow network never blocks the demo for long.
+  await Promise.all(
+    saved.map(async (item) => {
+      const ts = await fetchTimestamp(item.seal.sealHash);
+      if (ts) await saveItem(session, { ...item, seal: { ...item.seal, timestamp: ts } });
+      onProgress?.(++step, total);
+    }),
+  );
+
+  if (fresh) {
+    // Two weeks of check-ins that get harder, without today's, so she can try it.
+    const moods: MoodEntry['mood'][] = [4, 4, 3, 4, 3, 3, 2, 3, 2, 2, 1, 2];
+    const entries: MoodEntry[] = moods.map((mood, i) => {
+      const d = new Date(now);
+      d.setDate(d.getDate() - (moods.length - i));
+      return { date: localDay(d), mood };
+    });
+    await setSecure(session, 'petals', entries);
+    await setSafetyPassphrase(DEMO_SAFETY_PASSPHRASE);
   }
 }

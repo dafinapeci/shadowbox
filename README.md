@@ -6,6 +6,8 @@ Shadowbox is a web app for women and girls who are being harassed online. It exp
 
 Built for **InnovateHER 2026 (Girls Who Code)**, track **Safety & Accessibility**.
 
+> **Try it in 2 minutes:** open [the live demo]([LIVE-URL]/welcome) and press **Try the demo**. A fictional case (Lena, 22) opens with 9 sealed, timestamped items. Then follow the tour on that page: the **Radar**, add a message under **New**, download a **Report**, catch a tampered file on **Verify**, then **Leave quickly** and reopen with code word `moonflower` and safety passphrase `just-my-plants` to see the empty decoy space. Demo passphrase: `garden-demo-2026`.
+
 ## The problem
 
 - 38% of women have personally experienced online violence, and 85% have seen it happen to other women (Economist Intelligence Unit, 2021).

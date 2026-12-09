@@ -1,28 +1,39 @@
-# Demo video script (about 2 min 50 s)
+# Demo video (target 2:50) and screenshot shot list
 
-**Set-up before recording**
+## Before recording
 
-- Use the deployed site (with `ANTHROPIC_API_KEY` set) in a fresh browser profile, so there is no existing vault.
-- Browser zoom 110–125%, window about 1280×800. Hide bookmarks and other tabs.
-- Have one screenshot ready on the desktop (for example a fake chat you made yourselves; never a real person's).
-- Record with OBS, Loom or the Windows Game Bar (Win+Alt+R). Record the voice separately if that's easier.
-- Speak slowly. One idea per scene.
+- Use the **deployed** site with `ANTHROPIC_API_KEY` set, in a fresh browser profile (or a private window), at about 1280×800, zoom 110–125%. Hide bookmarks and other tabs.
+- Set the browser to **light mode** (it reads better on video).
+- Open `/welcome` and press **Try the demo** once *before* recording, so the timestamps are already there. Then press **Leave quickly**, so you start on the plant app.
+- Have this text ready to paste: `I know you finish class at 6. I'll be waiting outside the faculty. We need to talk.`
+- Record with OBS, Loom or Win+Alt+R. Record the voice separately if that's easier, and add captions (on-theme for accessibility).
+- Speak slowly: one idea per scene. If a scene runs long, cut words, not scenes.
+
+## Script
 
 | Time | Screen | Voice-over |
 |---|---|---|
-| 0:00–0:15 | Landing page `/welcome`, hero with the two phones | "38% of women have experienced online violence. But when they ask for help, they hear: *it's not serious*, *screenshots can be faked*. And many can't keep evidence, because the person hurting them checks their phone. This is Shadowbox." |
-| 0:15–0:30 | Open `/`. Sprout with plants; water one plant | "On her phone, Shadowbox looks like Sprout, a plant app that really works. Nothing in the name, the tab or the storage gives it away." |
-| 0:30–0:40 | Type `moonflower` as a new plant → passphrase screen → open | "To open it, she adds a plant with her secret code word, then enters her passphrase. Everything inside is encrypted on her device." |
-| 0:40–1:15 | **New** tab: paste "I know you finish class at 6. I'll be waiting outside the faculty." Choose WhatsApp → Explain and save. Show the progress steps, then the result: Dangerous, Stalking, the urgent banner | "She pastes a message. Claude explains it in plain words: this is stalking, it's dangerous, here's why, and exactly what to do, including which option to pick on the report menu. It always says: this is not your fault. And because the sender knows where she'll be, it shows the emergency number right away. If she prefers, the same check can run entirely on her phone." |
-| 1:15–1:30 | Point at "Saved and sealed · Timestamped by DigiCert" | "At the same moment, the message is sealed: fingerprinted, signed, chained to the one before, and timestamped by DigiCert, an independent authority. Only the fingerprint leaves her phone." |
-| 1:30–1:55 | **Evidence** tab (demo case: Settings → Add demo case, done before recording), then **Radar** | "Over three weeks the messages escalated: new accounts after blocks, 'I saw you at the library', threats to share photos. The escalation radar connects the dots and says *Danger signs*, and explains exactly why. Escalation is one of the strongest warnings of real danger, so this is the moment to get help." |
-| 1:55–2:15 | **Report** tab → For: Police → Download PDF. Show the PDF pages: summary, chart, timeline, QR | "With one tap she gets a report for the police, her university or the platform, with the timeline, screenshots, seals, timestamps and a QR code. She can even share fingerprints only, which proves what she has without showing it." |
-| 2:15–2:35 | `/verify` → **A record someone edited** → BROKEN, item 3 highlighted | "Anyone can check it. Here someone softened one message after it was sealed. The verifier says BROKEN and points to the exact item. It runs entirely in the browser; nothing is uploaded." |
-| 2:35–2:50 | Press **Esc twice** → back to Sprout. Then open it with the **safety passphrase** → an empty space | "If someone walks in: Esc twice, and it's just plants. And if she's forced to open it, her safety passphrase shows an empty space. Her real evidence stays hidden. Shadowbox: evidence that holds up, safely in her hands." |
+| 0:00–0:15 | `/welcome` hero with the two phones | "38% of women have experienced online violence. When they ask for help they hear: *it's not serious*, *screenshots can be faked*. And many can't keep evidence, because the person hurting them checks their phone. This is Shadowbox." |
+| 0:15–0:30 | `/` Sprout. Water a plant. Type `moonflower` as a new plant → passphrase → open | "On her phone it's Sprout, a plant app that really works. Nothing in the name, the tab or the storage gives it away. Her secret code word as a plant name, then her passphrase, and her private space opens." |
+| 0:30–1:00 | **New** → paste the message, WhatsApp → **Explain and save**. Show the result: Dangerous, Stalking, the urgent banner | "She pastes a message. Claude explains it in plain words: this is stalking, it's dangerous, here's why, and exactly what to do, starting with *this is not your fault*. Because he knows where she'll be, the emergency number comes first. It works in English, Albanian and Spanish, and can run entirely on her phone." |
+| 1:00–1:10 | Zoom on "Saved and sealed · Timestamped by DigiCert" | "At the same moment it's sealed: fingerprinted, signed, chained to the item before, and timestamped by DigiCert, an independent authority. Only a fingerprint ever leaves her phone." |
+| 1:10–1:35 | **Radar**: Danger signs and the reasons. Scroll to "When it happens" and "Accounts: Alex (ex)" | "Over three weeks it escalated: new accounts after blocks, being followed, threats to share photos. The radar connects the dots, *danger signs*, and says exactly why: one person behind four accounts, most of it late at night. This is the moment to get help, and the app says so." |
+| 1:35–1:55 | **Report** → For: Police → Download PDF. Show the PDF: summary, chart, timeline, QR | "One tap gives her a report for the police, her university or the platform, with the timeline, screenshots, seals, timestamps and a QR code. She chooses what's in it, and can send it locked to a lawyer with a code she says on the phone." |
+| 1:55–2:15 | `/verify` → **A record someone edited** → BROKEN, item 3 highlighted | "Anyone can check it. Here someone softened one message after it was sealed. The verifier says BROKEN and points to the exact item, entirely in the browser." |
+| 2:15–2:35 | **Get help**: SOS card, help lines; click "Should I block them?" in Ask for advice | "When she needs people, it's one tap to her trusted person with her location, help lines for her country, and private advice that's never saved." |
+| 2:35–2:50 | **Esc twice** → plants. Add plant `moonflower`, type `just-my-plants` → an empty space | "And if someone walks in: Esc twice, it's just plants. If she's forced to unlock it, her safety passphrase opens an empty space. Shadowbox: evidence that holds up, safely in her hands." |
 
-**Tips**
+## Screenshots for Devpost (at least one is required; aim for 6–8)
 
-- Before recording, set a safety passphrase in Settings (for example `just-my-plants`).
-- Add the demo case **before** recording the New-item scene, or record that scene first, then add the demo case.
-- If AI is not set up on the deployed site, say "explained on the device" instead; the flow is the same.
-- Add captions; it helps the judges and it's on-theme for accessibility.
+Take them at 1280×800 in light mode, and crop the browser bars out.
+
+1. **Hero:** `/welcome`, top of the page with the two phones.
+2. **The disguise:** `/` Sprout with three plants.
+3. **AI explanation:** the result after saving the message above (urgent banner, severity bar, chips, "This is not your fault").
+4. **Radar:** "Danger signs" with its reasons.
+5. **Evidence timeline:** a few items with "Timestamped by DigiCert" and action chips.
+6. **PDF report:** first page (open the downloaded PDF in the browser).
+7. **Verifier:** the BROKEN result with the edited item highlighted.
+8. **Mobile:** the vault on a phone screen (browser dev tools → device mode, iPhone size).
+
+Optional: the WhatsApp import screen, Ask for advice, Albanian UI, dark mode.
