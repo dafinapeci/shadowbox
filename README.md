@@ -20,7 +20,7 @@ Built for **InnovateHER 2026 (Girls Who Code)**, track **Safety & Accessibility*
 | | Feature | How |
 |---|---|---|
 | 🌱 | **Disguised as Sprout** | A real, working plant-watering tracker. Adding a plant named with the secret code word opens Shadowbox. **Esc twice** or **Leave quickly** returns to the plants instantly. Nothing in the address bar, tab title or browser storage names it. |
-| 🔍 | **Understand it** | Paste a message or add a screenshot. **Claude** (Anthropic's AI, with vision) names the kind of abuse (threat, sextortion, stalking, doxxing, impersonation…), rates its severity 0–5, flags danger signs, and gives next steps, the right report option on that platform, and a one-line legal note, in English, Albanian or Spanish. An **on-device analyzer** (no data leaves the phone) is always available as an alternative and a fallback. |
+| 🔍 | **Understand it** | Paste a message. Shadowbox names the kind of abuse (threat, sextortion, stalking, doxxing, impersonation…), rates its severity 0–5, flags danger signs, and gives next steps, the right report option on that platform and a one-line legal note, in English, Albanian or Spanish, **on the device** (nothing is uploaded). An optional **Claude** AI mode (Anthropic, with vision) gives richer answers and reads screenshots; switch it on with an API key. |
 | 🔒 | **Seal it** | Each item gets a SHA-256 fingerprint, an ECDSA P-256 signature, a link to the previous item (a hash chain), and a **trusted RFC 3161 timestamp** from an independent authority (DigiCert, with FreeTSA as fallback). Only the fingerprint is sent. Because every record contains the hash of the one before it, one timestamp on the newest item also proves that every earlier item already existed, so 500 imported messages need a single timestamp. The verifier shows which later item covers each one. |
 | 📈 | **Escalation radar** | Looks across everything saved: frequency this week vs. last, severity trend (least-squares slope), and danger flags such as "knows where you are", weapons, threats to share images or new accounts after a block. It explains every warning. Escalation is one of the strongest predictors of danger, and this is the moment to reach out. |
 | 📄 | **Evidence report** | A PDF tailored to the police, a school, a lawyer or a platform: summary, escalation, severity chart, timeline with screenshots, seals and timestamps, and a QR code to the verifier. Can be made **with fingerprints only**, which proves what she has without showing it. |
@@ -33,7 +33,7 @@ Built for **InnovateHER 2026 (Girls Who Code)**, track **Safety & Accessibility*
 | 📝 | **Offline incidents** | Log what happened in person (followed home, waiting outside school) in her own words; it is explained, sealed and counted by the radar like any message. |
 | 🤝 | **Trusted person + SOS** | Save one trusted contact (encrypted). From Get help, one tap prepares an SOS text or WhatsApp message, with her current location if she wants, or calls them. |
 | 🔐 | **Locked share package** | Send the evidence to a lawyer, counsellor or friend as a locked file plus a 12-character code said separately (e.g. on a call). The verifier opens it with the code. Without it, the file reveals nothing. |
-| 💬 | **Ask for advice** | A private chat with Claude in Get help (never saved). She can choose to include a short summary of her situation (radar level and types, no messages). Four common questions have built-in answers in all three languages, so it still helps without AI or internet. |
+| 💬 | **Ask for advice** | Built-in answers to the four most common questions in all three languages, working offline. With the optional AI mode it becomes a private chat with Claude (never saved), and she can choose to include a short summary of her situation (radar level and types, no messages). |
 | 🔊 | **Read aloud** | Every explanation and advice answer can be read aloud with the device's own voice. |
 | 📥 | **WhatsApp chat import** | Import a whole exported chat (Android .txt or iPhone .zip), pick the person harassing her, and up to 500 messages are explained on the device and sealed in order. The original export file is kept as evidence too. |
 | 🕙 | **When it happens** | The radar charts incidents by hour and spots patterns ("85% happen between 20:00 and 00:00"), which helps with safety planning and with reports. |
@@ -83,7 +83,7 @@ flowchart LR
 - **AI:** [Claude](https://www.anthropic.com/claude) via the official Anthropic TypeScript SDK, with structured outputs (zod schema) and vision
 - **PDF:** [pdf-lib](https://pdf-lib.js.org), [qrcode](https://github.com/soldair/node-qrcode)
 - **API:** serverless functions on Vercel. Sources in `server/routes/`; `npm run build:api` bundles each into a self-contained `api/*.js` (commit the result).
-- **Tests:** Vitest (53 tests: linked accounts, wellbeing, shake detection, partial reports, chat import (Android, iPhone, US formats, zip), timestamp cover with a real DigiCert token, time-of-day patterns, sealing, tamper detection, vault encryption, safety space, backup and restore, share packages, SOS links, classifier in 3 languages, radar, filters, statements, both AI endpoints)
+- **Tests:** Vitest (55 tests: linked accounts, wellbeing, shake detection, partial reports, chat import (Android, iPhone, US formats, zip), timestamp cover with a real DigiCert token, time-of-day patterns, sealing, tamper detection, vault encryption, safety space, backup and restore, share packages, SOS links, classifier in 3 languages, radar, filters, statements, both AI endpoints)
 
 ## Repository layout
 
@@ -127,7 +127,7 @@ npx tsx scripts/make-samples.ts   # regenerate the verifier's sample files (need
 ## Deploy (Vercel, free)
 
 1. Push the repo to GitHub and import it in Vercel. It detects Vite; the `api/` folder becomes serverless functions.
-2. In **Settings → Environment Variables**, add `ANTHROPIC_API_KEY`. Optionally add `CLAUDE_MODEL` (default `claude-opus-5-5`).
+2. Optional, to switch on the AI mode: in **Settings → Environment Variables**, add `ANTHROPIC_API_KEY` (and optionally `CLAUDE_MODEL`, default `claude-opus-5-5`), then redeploy. Without it, everything works on the device.
 3. Deploy. Share `https://<your-app>.vercel.app/welcome` with judges.
 
 ## Limitations and next steps
@@ -140,7 +140,7 @@ npx tsx scripts/make-samples.ts   # regenerate the verifier's sample files (need
 
 ## Acknowledgments
 
-- **AI assistance:** this project was built with help from **Claude Code** (Anthropic), which wrote code, tests and documentation together with the team. The in-app explanations are made by **Claude** through the Anthropic API.
+- **AI assistance:** this project was built with help from **Claude Code** (Anthropic), which wrote code, tests and documentation together with the team. The optional AI mode uses **Claude** through the Anthropic API; the public demo runs without it.
 - **Timestamps:** [DigiCert](https://www.digicert.com) and [FreeTSA](https://freetsa.org) public RFC 3161 services.
 - **Open-source libraries:** React, Vite, PKI.js, asn1js, pdf-lib, qrcode, idb, zod, the Anthropic SDK, Fraunces and Inter fonts (SIL OFL), and Vitest.
 - **Statistic:** Economist Intelligence Unit, *Measuring the prevalence of online violence against women* (2021).

@@ -17,7 +17,12 @@ const RULES: Rule[] = [
   { re: r("hurt you|beat you|make you pay|you'?ll regret|you will regret|të rrah|do ta paguash|do pendohesh|te voy a pegar|te vas a arrepentir|me las vas a pagar"), category: 'threat', severity: 4 },
   { re: r('knife|gun|shoot|stab|acid|thik[eë]|arm[eë]|pistolet[eë]?|cuchillo|pistola|disparar|[áa]cido'), category: 'threat', flag: 'mentions_weapon', severity: 5 },
   { re: r("watch your back|you'?ll see what happens|wait and see|ki kujdes|do ta shohësh|do shohësh|ten cuidado|ya verás|vas a ver"), category: 'threat', severity: 4 },
-  // Location / stalking
+  // Possessive and controlling ("you're mine", "if I can't have you")
+  { re: r("you(?:'re| are) mine|you belong to me|if i can'?t have you|no ?one else (?:will|can) have you|je e imja|më përket mua|nëse nuk je e imja|eres m[íi]a|me perteneces|si no eres m[íi]a"), category: 'coercive_control', severity: 3 },
+  // Finding her, ruining her life
+  { re: r("i(?:'ll| will) find you|i(?:'m| am) going to find you|wherever you go|you(?:'ll| will) be sorry|i(?:'ll| will) ruin (?:your life|you)|make your life (?:hell|a living hell)|do të të gjej|kudo që të shkosh|do të ta shkatërroj jetën|do ta bëj jetën tënde ferr|te voy a encontrar|te encontrar[ée]|vayas donde vayas|te arruinar[ée] la vida|te voy a arruinar|har[ée] tu vida un infierno"), category: 'threat', severity: 4 },
+  // Weapons drawn with emoji
+  { re: /[🔪🔫🪓🗡]/u, category: 'threat', flag: 'mentions_weapon', severity: 5 },
   { re: r("i know where you (?:live|are|study|work)|outside your (?:house|school|work)|i saw you (?:today|at|with)|i'?m (?:outside|near|coming)|e di ku jeton|e di ku je|të pashë sot|jam jashtë|po vij|sé dónde vives|sé dónde estás|te vi hoy|estoy afuera|voy para all[áa]"), category: 'stalking', flag: 'mentions_location', severity: 4 },
   { re: r("i'?ll be waiting (?:for you )?(?:outside|at|near|by)|waiting outside (?:your|the)|i know (?:when|what time) you (?:finish|leave|get out|get home)|i know you (?:finish|leave|get out|walk)|do të të pres (?:jashtë|te|në)|të pres jashtë|e di kur (?:del|mbaron|kthehesh)|te estar[ée] esperando (?:afuera|fuera|en)|te espero (?:afuera|fuera|en la)|s[ée] a qu[ée] hora sales"), category: 'stalking', flag: 'mentions_location', severity: 5 },
   // Her own account of something that happened offline.

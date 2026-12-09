@@ -6,8 +6,8 @@ Deadline: **Dec 13, 23:00 (GMT+1)**, the earlier of the two times Devpost shows.
 
 1. ~~Make the GitHub repo.~~ Done: https://github.com/dafinapeci/shadowbox (private, Zana invited with write access). **Make it public before submitting**: Settings → Danger Zone → Change visibility.
 2. ~~Deploy on Vercel.~~ Done: https://sprout-garden-app.vercel.app (tested end to end).
-3. **Get an Anthropic API key** at console.anthropic.com (a few dollars of credit is plenty for judging), add it in Vercel as `ANTHROPIC_API_KEY`, and redeploy.
-4. **Test the AI live** (explanations and Ask for advice). It was built and unit-tested with a mocked API, but it could not be called for real here (no key on this machine). Try a message and a screenshot in English, Albanian and Spanish. If anything fails, the app falls back to the on-device analyzer, so the demo never breaks.
+3. ~~API key~~ Skipped on purpose: the live site explains everything on the device, for free. (Optional later: add `ANTHROPIC_API_KEY` in Vercel to switch on the Claude AI mode.)
+4. ~~Test the AI live~~ Not needed without a key. The on-device explanations, sealing, timestamps, radar, reports, verifier and decoy were all tested on the live site.
 5. **Check the helpline numbers** in `src/data/resources.ts`. Entries marked `checked: false` (Kosovo DV line `0800 11 112`, North Macedonia SOS `15 315`) must be confirmed or removed. Also confirm Albania's emergency number (set to `112`; police `129`).
 6. **Read the Albanian translation** (`src/i18n/sq.ts`) and fix anything that sounds unnatural. Spanish (`es.ts`) is lower priority.
 7. **Record the video** using `DEMO_SCRIPT.md` (2–3 min). Upload to YouTube (unlisted is fine).

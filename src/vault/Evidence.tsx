@@ -81,7 +81,7 @@ function ItemCard({ item, go, cover }: { item: EvidenceItem; go: (t: Tab) => voi
           <button className="btn btn-ghost btn-small" aria-expanded={open} aria-controls={detailsId} onClick={() => setOpen(!open)}>
             {open ? t('evidence.showLess') : t('evidence.showMore')}
           </button>
-          {!a && <button className="btn btn-primary btn-small" disabled={busy} onClick={explain}>{busy ? t('analyze.step.reading') : t('evidence.analyze')}</button>}
+          {!a && (c.text || c.url || aiAvailable) && <button className="btn btn-primary btn-small" disabled={busy} onClick={explain}>{busy ? t('analyze.step.reading') : t('evidence.analyze')}</button>}
         </div>
         {open && (
           <div id={detailsId} className="stack" style={{ marginTop: 12 }}>

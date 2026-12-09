@@ -333,3 +333,20 @@ describe('report item selection', () => {
     expect(r.items[0]!.content).toBe('skip');
   });
 });
+
+describe('on-device classifier: controlling and threatening phrases', () => {
+  it('catches possessive, "I will find you" and weapon emoji in three languages', () => {
+    expect(analyzeLocally("You're mine. If I can't have you no one will.", t, '112').categories).toContain('coercive_control');
+    expect(analyzeLocally("I'll find you wherever you go", t, '112').categories).toContain('threat');
+    expect(analyzeLocally('Do të të gjej kudo që të shkosh', t, '112').categories).toContain('threat');
+    expect(analyzeLocally('Te voy a arruinar la vida', t, '112').severity).toBeGreaterThanOrEqual(4);
+    const knife = analyzeLocally('see you tomorrow 🔪', t, '112');
+    expect(knife.riskFlags).toContain('mentions_weapon');
+    expect(knife.urgent).toBe(true);
+  });
+  it('still leaves ordinary messages alone', () => {
+    for (const msg of ['Can you send me the notes from class?', 'I found your keys at the library', 'Happy birthday! 🎉', 'Do të vij nesër në mësim', 'Nos vemos en la biblioteca']) {
+      expect(analyzeLocally(msg, t, '112').isAbusive).toBe(false);
+    }
+  });
+});

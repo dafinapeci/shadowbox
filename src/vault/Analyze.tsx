@@ -87,6 +87,8 @@ export function Analyze({ go }: { go: (t: Tab) => void }) {
     if (!session) return;
     const hasContent = ((kind === 'message' || kind === 'note') && text.trim()) || (kind === 'screenshot' && file) || (kind === 'link' && url.trim());
     if (!hasContent) return setError(t('analyze.needContent'));
+    // The on-device explainer reads text, not images: ask for the words rather than guess.
+    if (explain && kind === 'screenshot' && !useAi && !text.trim()) return setError(t('analyze.needTextForLocal'));
     if (needsGate) return;
     setError('');
 
@@ -251,7 +253,7 @@ export function Analyze({ go }: { go: (t: Tab) => void }) {
           </div>
         )}
         <div className="field">
-          <label htmlFor="text">{kind === 'note' ? t('analyze.noteText') : kind === 'message' ? t('analyze.text') : `${t('analyze.text')} (${t('common.optional')})`}</label>
+          <label htmlFor="text">{kind === 'note' ? t('analyze.noteText') : kind === 'message' ? t('analyze.text') : kind === 'screenshot' && !useAi ? t('analyze.screenshotText') : `${t('analyze.text')} (${t('common.optional')})`}</label>
           <textarea id="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={kind === 'note' ? t('analyze.noteTextPlaceholder') : t('analyze.textPlaceholder')} />
         </div>
         <div className="grid-2">
