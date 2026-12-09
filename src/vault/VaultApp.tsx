@@ -1,6 +1,7 @@
 // The private side: header with the quick exit, section tabs, and the sections.
 // Sections are component state, not URLs, so browser history never reveals them.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { computeRadar, levelRank } from '../lib/radar';
 import { useI18n } from '../i18n';
 import { useVault } from '../state/vault';
 import { Analyze } from './Analyze';
@@ -16,6 +17,8 @@ const TABS: Tab[] = ['analyze', 'evidence', 'radar', 'report', 'help', 'settings
 export function VaultApp() {
   const { t } = useI18n();
   const { lock, items } = useVault();
+  const radar = useMemo(() => computeRadar(items), [items]);
+  const radarAlert = radar.enough && levelRank(radar.level) >= levelRank('rising');
   const [tab, setTab] = useState<Tab>(items.length > 0 ? 'evidence' : 'analyze');
   const mainRef = useRef<HTMLElement>(null);
 
@@ -45,7 +48,9 @@ export function VaultApp() {
         <ul>
           {TABS.map((k) => (
             <li key={k}>
-              <button aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}>{t(`nav.${k}`)}</button>
+              <button aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}>{t(`nav.${k}`)}
+                {k === 'radar' && radarAlert && <span className={`tab-dot radar-${radar.level}`} role="img" aria-label={t(`radar.level.${radar.level}`)} />}
+              </button>
             </li>
           ))}
         </ul>

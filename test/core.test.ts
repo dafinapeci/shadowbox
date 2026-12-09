@@ -177,3 +177,40 @@ describe('on-device classifier: harder cases', () => {
     expect(r.categories).toContain('sextortion');
   });
 });
+
+describe('report statement', () => {
+  it('lists the facts and the evidence fingerprint', async () => {
+    const { buildStatement } = await import('../src/lib/statement');
+    const { items } = await chain(1);
+    const item = { ...items[0]!, analysis: { ...analyzeLocally('I know where you live', t, '112'), source: 'local' as const, analyzedAt: '', locale: 'en' } };
+    const s = buildStatement(item, t, (iso) => iso.slice(0, 10));
+    expect(s).toContain('Platform: Instagram');
+    expect(s).toContain('Account: @someone');
+    expect(s).toContain('Message: "message 0"');
+    expect(s).toContain(item.seal.sealHash.slice(0, 16));
+    expect(s).toContain('Stalking');
+  });
+});
+
+describe('evidence filters', () => {
+  it('searches text and accounts, ignores accents, filters severity and sorts', async () => {
+    const { filterEvidence, NO_FILTER } = await import('../src/lib/filter');
+    const { items } = await chain(3);
+    items[0]!.content.text = 'Të pashë sot';
+    items[2]!.analysis = { ...analyzeLocally('I will kill you', t, '112'), source: 'local', analyzedAt: '', locale: 'en' };
+    expect(filterEvidence(items, { ...NO_FILTER, query: 'te pashe' }).map((i) => i.id)).toEqual(['0']);
+    expect(filterEvidence(items, { ...NO_FILTER, query: '@SOMEONE' })).toHaveLength(3);
+    expect(filterEvidence(items, { ...NO_FILTER, seriousOnly: true }).map((i) => i.id)).toEqual(['2']);
+    expect(filterEvidence(items, { ...NO_FILTER, newestFirst: true }).map((i) => i.id)).toEqual(['2', '1', '0']);
+    expect(filterEvidence(items, { ...NO_FILTER, platform: 'whatsapp' })).toEqual([]);
+  });
+});
+
+describe('demo translations', () => {
+  it('has an Albanian and a Spanish explanation for every demo item', async () => {
+    const { DEMO_TEXT } = await import('../src/lib/demoText');
+    expect(DEMO_TEXT.sq).toHaveLength(8);
+    expect(DEMO_TEXT.es).toHaveLength(8);
+    for (const d of [...DEMO_TEXT.sq, ...DEMO_TEXT.es]) expect(d.nextSteps.length).toBeGreaterThanOrEqual(3);
+  });
+});

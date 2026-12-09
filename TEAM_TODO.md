@@ -4,9 +4,7 @@ Deadline: **Dec 13, 23:00 (GMT+1)**, the earlier of the two times Devpost shows.
 
 ## Must do (in order)
 
-1. **Make the GitHub repo.** Create a new public repo (for example `shadowbox`), then from this folder:
-   `git init && git add . && git commit -m "Shadowbox" && git branch -M main && git remote add origin <url> && git push -u origin main`
-   Make sure `.env` is **not** committed (it is in `.gitignore`).
+1. ~~Make the GitHub repo.~~ Done: https://github.com/dafinapeci/shadowbox (private, Zana invited with write access). **Make it public before submitting**: Settings → Danger Zone → Change visibility.
 2. **Deploy on Vercel** (free): import the repo and deploy. Open `/welcome`, `/verify` and `/` to check.
 3. **Get an Anthropic API key** at console.anthropic.com (a few dollars of credit is plenty for judging), add it in Vercel as `ANTHROPIC_API_KEY`, and redeploy.
 4. **Test the AI explanation live.** It was built and unit-tested with a mocked API, but it could not be called for real here (no key on this machine). Try a message and a screenshot in English, Albanian and Spanish. If anything fails, the app falls back to the on-device analyzer, so the demo never breaks.

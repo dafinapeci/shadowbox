@@ -1,5 +1,5 @@
 // Add evidence: explain it (AI or on-device), seal it, timestamp it.
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { useI18n } from '../i18n';
 import { useVault } from '../state/vault';
 import { usePrefs } from '../state/prefs';
@@ -11,7 +11,9 @@ import { downscaleForAi, formatBytes, readFileBytes } from '../lib/image';
 import { PLATFORMS, type Analysis, type EvidenceContent, type EvidenceItem, type ItemKind, type Platform } from '../lib/types';
 import { AnalysisCard } from '../components/AnalysisCard';
 import { MinorGate } from '../components/MinorGate';
+import { ReportHelper } from '../components/ReportHelper';
 import type { Tab } from './VaultApp';
+import { computeRadar, levelRank, type RadarLevel } from '../lib/radar';
 
 type Step = 'reading' | 'sealing' | 'timestamp';
 
@@ -36,8 +38,37 @@ export function Analyze({ go }: { go: (t: Tab) => void }) {
   const [minorAnswer, setMinorAnswer] = useState<'yes' | 'no' | null>(null);
   const [step, setStep] = useState<Step | null>(null);
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState<{ item: EvidenceItem; fellBack: boolean } | null>(null);
+  const [saved, setSaved] = useState<{ item: EvidenceItem; fellBack: boolean; roseTo?: RadarLevel } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+
+  function takeImage(f: File | null | undefined) {
+    if (!f || !f.type.startsWith('image/')) return;
+    const named = f.name && f.name !== 'image.png' ? f : new File([f], `screenshot-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`, { type: f.type });
+    setKind('screenshot');
+    setFile(named);
+    setMinorAnswer(null);
+    setError('');
+  }
+
+  // Paste a screenshot from the clipboard (Ctrl+V / long-press Paste) anywhere on this screen.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const img = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
+      if (img) {
+        e.preventDefault();
+        takeImage(img);
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, []);
+
+  function onDrop(e: DragEvent) {
+    e.preventDefault();
+    setDragging(false);
+    takeImage([...e.dataTransfer.files].find((f) => f.type.startsWith('image/')));
+  }
 
   const aiOff = aiAvailable === false;
   const useAi = mode === 'ai' && !aiOff;
@@ -104,7 +135,11 @@ export function Analyze({ go }: { go: (t: Tab) => void }) {
     const final = ts ? { ...item, seal: { ...seal, timestamp: ts } } : item;
     if (ts) await upsert(final);
     setStep(null);
-    setSaved({ item: final, fellBack });
+    // Did this item make the escalation radar worse?
+    const before = computeRadar(items);
+    const after = computeRadar([...items, final]);
+    const rose = after.enough && levelRank(after.level) > levelRank(before.enough ? before.level : 'calm') && levelRank(after.level) >= levelRank('watch');
+    setSaved({ item: final, fellBack, roseTo: rose ? after.level : undefined });
   }
 
   if (saved) {
@@ -116,7 +151,15 @@ export function Analyze({ go }: { go: (t: Tab) => void }) {
           {ts && <div className="small">{t('evidence.timestamped', { tsa: tsaLabel(ts.tsa), time: formatDate(ts.genTime) })}</div>}
         </div>
         {saved.fellBack && <p className="callout callout-warn small">{t('analyze.aiFailed')}</p>}
+        {saved.roseTo && (
+          <div className={`callout ${levelRank(saved.roseTo) >= levelRank('rising') ? 'callout-danger' : 'callout-warn'}`} role="alert">
+            <strong>{t('analyze.radarRose', { level: t(`radar.level.${saved.roseTo}`) })}</strong>
+            <p style={{ margin: '4px 0 8px' }}>{t('analyze.radarRoseBody')}</p>
+            <button className="btn btn-primary btn-small" onClick={() => go('radar')}>{t('analyze.openRadar')}</button>
+          </div>
+        )}
         {saved.item.analysis && <AnalysisCard analysis={saved.item.analysis} onHelp={() => go('help')} />}
+        {saved.item.analysis?.isAbusive && <ReportHelper item={saved.item} />}
         <div className="row">
           <button className="btn btn-primary" onClick={reset}>{t('analyze.addAnother')}</button>
           <button className="btn btn-ghost" onClick={() => go('evidence')}>{t('analyze.viewEvidence')}</button>
@@ -145,7 +188,13 @@ export function Analyze({ go }: { go: (t: Tab) => void }) {
   }
 
   return (
-    <form className="stack" onSubmit={(e) => submit(e, true)}>
+    <form
+      className={`stack ${dragging ? 'drop-active' : ''}`}
+      onSubmit={(e) => submit(e, true)}
+      onDragOver={(e) => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); setDragging(true); } }}
+      onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }}
+      onDrop={onDrop}
+    >
       <div className="page-head">
         <h1>{t('analyze.title')}</h1>
         <p>{t('analyze.intro')}</p>
@@ -168,9 +217,10 @@ export function Analyze({ go }: { go: (t: Tab) => void }) {
           <div className="field">
             <span className="label">{t('analyze.screenshot')}</span>
             <input ref={fileInput} id="shot" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only"
-              onChange={(e) => { setFile(e.target.files?.[0] ?? null); setMinorAnswer(null); }} />
+              onChange={(e) => takeImage(e.target.files?.[0])} />
             <div className="row">
               <label htmlFor="shot" className="btn btn-ghost" style={{ cursor: 'pointer' }}>📎 {t('analyze.chooseImage')}</label>
+              {!file && <span className="small muted">{t('analyze.pasteHint')}</span>}
               {file && <span className="small muted">{t('analyze.imageChosen', { name: file.name, size: formatBytes(file.size) })}</span>}
             </div>
           </div>

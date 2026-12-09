@@ -28,7 +28,7 @@ interface VaultMeta {
 interface SproutDB extends DBSchema {
   plants: { key: string; value: Plant };
   prefs: { key: string; value: unknown };
-  seeds: { key: string; value: { id: string; box: Sealed } };
+  seeds: { key: string; value: { id: string; box: Sealed; space?: string } };
 }
 
 const DB_NAME = 'sprout-garden';
@@ -82,20 +82,27 @@ export async function setCodeWord(word: string): Promise<void> {
 }
 
 // ---- Vault ------------------------------------------------------------------------
+// 'soil' is the real vault. 'soil2' is the optional safety (duress) space: a second
+// passphrase that opens an empty-looking vault, for when she is forced to unlock.
+// Each space only ever decrypts its own rows, so neither can see the other.
 
 export interface VaultSession {
   key: CryptoKey;
   privateJwk: JsonWebKey;
   publicJwk: JsonWebKey;
+  /** True when opened with the safety passphrase. */
+  decoy: boolean;
 }
 
 const CHECK_TEXT = 'sprout-ok';
+const MAIN = 'soil';
+const DECOY = 'soil2';
 
 export async function vaultExists(): Promise<boolean> {
-  return (await getPref<VaultMeta>('soil')) !== undefined;
+  return (await getPref<VaultMeta>(MAIN)) !== undefined;
 }
 
-export async function createVault(passphrase: string, iterations = PBKDF2_ITERATIONS): Promise<VaultSession> {
+async function makeMeta(passphrase: string, iterations: number) {
   const salt = randomBytes(16);
   const key = await deriveKey(passphrase, salt, iterations);
   const { privateJwk, publicJwk } = await generateSigningKey();
@@ -106,43 +113,150 @@ export async function createVault(passphrase: string, iterations = PBKDF2_ITERAT
     keys: await encryptJson(key, { privateJwk, publicJwk }),
     createdAt: new Date().toISOString(),
   };
-  await setPref('soil', meta);
-  return { key, privateJwk, publicJwk };
+  return { meta, key, privateJwk, publicJwk };
+}
+
+export async function createVault(passphrase: string, iterations = PBKDF2_ITERATIONS): Promise<VaultSession> {
+  const { meta, key, privateJwk, publicJwk } = await makeMeta(passphrase, iterations);
+  await setPref(MAIN, meta);
+  return { key, privateJwk, publicJwk, decoy: false };
 }
 
 export class WrongPassphraseError extends Error {}
+export class SamePassphraseError extends Error {}
 
-export async function unlockVault(passphrase: string): Promise<VaultSession> {
-  const meta = await getPref<VaultMeta>('soil');
-  if (!meta) throw new Error('no vault');
+async function tryOpen(name: string, passphrase: string): Promise<VaultSession | undefined> {
+  const meta = await getPref<VaultMeta>(name);
+  if (!meta) return undefined;
   const key = await deriveKey(passphrase, fromB64(meta.salt), meta.iterations);
   try {
-    if ((await decryptJson<string>(key, meta.check)) !== CHECK_TEXT) throw new Error();
+    if ((await decryptJson<string>(key, meta.check)) !== CHECK_TEXT) return undefined;
   } catch {
-    throw new WrongPassphraseError();
+    return undefined;
   }
   const keys = await decryptJson<{ privateJwk: JsonWebKey; publicJwk: JsonWebKey }>(key, meta.keys);
-  return { key, ...keys };
+  return { key, ...keys, decoy: name === DECOY };
+}
+
+export async function unlockVault(passphrase: string): Promise<VaultSession> {
+  if (!(await vaultExists())) throw new Error('no vault');
+  const session = (await tryOpen(MAIN, passphrase)) ?? (await tryOpen(DECOY, passphrase));
+  if (!session) throw new WrongPassphraseError();
+  return session;
+}
+
+export async function hasSafetyPassphrase(): Promise<boolean> {
+  return (await getPref<VaultMeta>(DECOY)) !== undefined;
+}
+
+/** Sets (or replaces) the safety passphrase. It must differ from the real one. */
+export async function setSafetyPassphrase(passphrase: string, iterations = PBKDF2_ITERATIONS): Promise<void> {
+  if (await tryOpen(MAIN, passphrase)) throw new SamePassphraseError();
+  // Replacing it starts a fresh decoy space.
+  await clearSpace(DECOY);
+  const { meta } = await makeMeta(passphrase, iterations);
+  await setPref(DECOY, meta);
+}
+
+export async function removeSafetyPassphrase(): Promise<void> {
+  await clearSpace(DECOY);
+  await (await db()).delete('prefs', DECOY);
+}
+
+/** Deletes the rows that belong to one space (the ones its key can open). */
+async function clearSpace(name: string, keyIn?: CryptoKey): Promise<void> {
+  let key = keyIn;
+  if (!key) {
+    const meta = await getPref<VaultMeta>(name);
+    if (!meta) return;
+    // Without the passphrase we cannot tell rows apart, so we use the stored owner tag.
+    const d = await db();
+    for (const row of await d.getAll('seeds')) if (row.space === name) await d.delete('seeds', row.id);
+    return;
+  }
+  const d = await db();
+  for (const row of await d.getAll('seeds')) {
+    try {
+      await decryptJson(key, row.box);
+      await d.delete('seeds', row.id);
+    } catch {
+      // belongs to the other space
+    }
+  }
 }
 
 export async function listItems(s: VaultSession): Promise<EvidenceItem[]> {
   const rows = await (await db()).getAll('seeds');
-  const items = await Promise.all(rows.map((r) => decryptJson<EvidenceItem>(s.key, r.box)));
+  const items: EvidenceItem[] = [];
+  for (const r of rows) {
+    try {
+      items.push(await decryptJson<EvidenceItem>(s.key, r.box));
+    } catch {
+      // a row of the other space: invisible here
+    }
+  }
   return items.sort((a, b) => a.seal.record.index - b.seal.record.index);
 }
 
 export async function saveItem(s: VaultSession, item: EvidenceItem): Promise<void> {
-  await (await db()).put('seeds', { id: item.id, box: await encryptJson(s.key, item) });
+  await (await db()).put('seeds', { id: item.id, box: await encryptJson(s.key, item), space: s.decoy ? DECOY : MAIN });
 }
 
 export async function deleteItem(id: string): Promise<void> {
   await (await db()).delete('seeds', id);
 }
 
-/** Erases the vault and its evidence. The plants (the disguise) stay. */
-export async function wipeVault(): Promise<void> {
+/**
+ * "Delete everything". From the real vault it erases all evidence, the passphrases and the
+ * code word. From the safety space it only empties that space, so nothing gives it away.
+ */
+export async function wipeVault(s?: VaultSession): Promise<void> {
+  if (s?.decoy) return clearSpace(DECOY, s.key);
   const d = await db();
   await d.clear('seeds');
-  await d.delete('prefs', 'soil');
+  await d.delete('prefs', MAIN);
+  await d.delete('prefs', DECOY);
   await d.delete('prefs', 'tag');
+}
+
+// ---- Encrypted backup -------------------------------------------------------------
+// A backup holds the vault exactly as stored: everything stays encrypted with her
+// passphrase, so the file is safe to keep in cloud storage or send to a trusted person.
+
+export const BACKUP_FORMAT = 'sprout-garden-backup';
+
+export interface Backup {
+  format: typeof BACKUP_FORMAT;
+  v: 1;
+  exportedAt: string;
+  prefs: Record<string, unknown>;
+  seeds: Array<{ id: string; box: Sealed; space?: string }>;
+}
+
+export async function exportBackup(): Promise<Backup> {
+  const d = await db();
+  const prefs: Record<string, unknown> = {};
+  for (const k of [MAIN, DECOY, 'tag']) {
+    const v = await d.get('prefs', k);
+    if (v !== undefined) prefs[k] = v;
+  }
+  return { format: BACKUP_FORMAT, v: 1, exportedAt: new Date().toISOString(), prefs, seeds: await d.getAll('seeds') };
+}
+
+function isSealed(x: unknown): x is Sealed {
+  return typeof x === 'object' && x !== null && typeof (x as Sealed).iv === 'string' && typeof (x as Sealed).data === 'string';
+}
+
+export class BadBackupError extends Error {}
+
+/** Restores a backup onto a device that has no vault yet. */
+export async function importBackup(raw: unknown): Promise<number> {
+  const b = raw as Backup;
+  if (!b || b.format !== BACKUP_FORMAT || b.v !== 1 || !b.prefs?.[MAIN] || !Array.isArray(b.seeds)) throw new BadBackupError();
+  if (!b.seeds.every((r) => typeof r.id === 'string' && isSealed(r.box))) throw new BadBackupError();
+  if (await vaultExists()) throw new Error('a vault already exists on this device');
+  const d = await db();
+  for (const [k, v] of Object.entries(b.prefs)) if ([MAIN, DECOY, 'tag'].includes(k)) await d.put('prefs', v, k);
+  for (const row of b.seeds) await d.put('seeds', row);
+  return b.seeds.length;
 }

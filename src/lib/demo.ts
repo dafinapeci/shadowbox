@@ -1,6 +1,7 @@
 // A fictional demo case so judges and new users can see every feature at once.
 // Lena (22, university student) is harassed by an ex-partner who escalates over three weeks.
-import type { TFunction } from '../i18n';
+import type { Locale } from '../i18n';
+import { DEMO_TEXT } from './demoText';
 import { randomId, sha256Hex } from './crypto';
 import { toB64 } from './encoding';
 import { fetchTimestamp, makeSeal } from './seal';
@@ -174,7 +175,7 @@ async function drawScreenshot(platform: Platform, title: string, lines: string[]
 export async function loadDemoCase(
   session: VaultSession,
   existing: EvidenceItem[],
-  _t: TFunction,
+  locale: Locale,
   onProgress?: (n: number, total: number) => void,
 ): Promise<void> {
   const now = Date.now();
@@ -183,7 +184,8 @@ export async function loadDemoCase(
   const total = ENTRIES.length * 2;
   let step = 0;
 
-  for (const e of ENTRIES) {
+  for (const [n, e] of ENTRIES.entries()) {
+    const translated = locale === 'en' ? undefined : DEMO_TEXT[locale][n];
     const when = new Date(now - e.daysAgo * 86_400_000);
     when.setHours(e.hour, (e.daysAgo * 7) % 60, 0, 0);
     let file: EvidenceItem['file'];
@@ -205,7 +207,7 @@ export async function loadDemoCase(
     };
     const seal = await makeSeal(content, previous, session.privateJwk);
     previous = seal;
-    const analysis: Analysis = { ...e.analysis, source: 'demo', analyzedAt: new Date().toISOString(), locale: 'en' };
+    const analysis: Analysis = { ...e.analysis, ...translated, source: 'demo', analyzedAt: new Date().toISOString(), locale };
     const item: EvidenceItem = { id: randomId(), content, seal, analysis, ...(file ? { file } : {}), ...(e.note ? { note: e.note } : {}) };
     await saveItem(session, item);
     saved.push(item);

@@ -3,7 +3,10 @@ import { useEffect, useState } from 'react';
 import { useI18n, LOCALES, type Locale } from '../i18n';
 import { usePrefs, type TextSize } from '../state/prefs';
 import { useVault } from '../state/vault';
-import { setCodeWord, wipeVault } from '../lib/vault';
+import {
+  exportBackup, hasSafetyPassphrase, removeSafetyPassphrase, SamePassphraseError, setCodeWord, setSafetyPassphrase, wipeVault,
+} from '../lib/vault';
+import { download } from '../lib/download';
 import { keyFingerprint } from '../lib/crypto';
 import { loadDemoCase } from '../lib/demo';
 
@@ -16,6 +19,35 @@ export function Settings() {
   const [confirmText, setConfirmText] = useState('');
   const [fp, setFp] = useState('');
   const [demo, setDemo] = useState<{ n: number; total: number } | null>(null);
+  const [safetyOn, setSafetyOn] = useState(false);
+  const [safetyPass, setSafetyPass] = useState('');
+  const [safetyMsg, setSafetyMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [safetyBusy, setSafetyBusy] = useState(false);
+  const decoy = session?.decoy ?? false;
+
+  useEffect(() => {
+    hasSafetyPassphrase().then(setSafetyOn);
+  }, []);
+
+  async function saveSafety() {
+    setSafetyBusy(true);
+    setSafetyMsg(null);
+    try {
+      await setSafetyPassphrase(safetyPass);
+      setSafetyPass('');
+      setSafetyOn(true);
+      setSafetyMsg({ ok: true, text: t('settings.safetySaved') });
+    } catch (e) {
+      setSafetyMsg({ ok: false, text: e instanceof SamePassphraseError ? t('settings.safetySame') : String(e) });
+    } finally {
+      setSafetyBusy(false);
+    }
+  }
+
+  async function backup() {
+    const b = await exportBackup();
+    download(JSON.stringify(b), `sprout-garden-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+  }
 
   useEffect(() => {
     if (session) keyFingerprint(session.publicJwk).then(setFp);
@@ -24,7 +56,7 @@ export function Settings() {
   async function addDemo() {
     if (!session) return;
     setDemo({ n: 0, total: 1 });
-    await loadDemoCase(session, items, t, (n, total) => setDemo({ n, total }));
+    await loadDemoCase(session, items, locale, (n, total) => setDemo({ n, total }));
     await refresh();
     setDemo(null);
   }
@@ -78,6 +110,33 @@ export function Settings() {
         </div>
       </section>
 
+      {!decoy && (
+        <section className="card stack">
+          <h2 style={{ fontSize: '1.2rem' }}>{t('settings.safety')}</h2>
+          <p className="muted" style={{ margin: 0 }}>{t('settings.safetyHelp')}</p>
+          {safetyOn && (
+            <div className="row">
+              <span className="chip sev-1">✓ {t('settings.safetyOn')}</span>
+              <button className="btn btn-ghost btn-small" onClick={async () => { await removeSafetyPassphrase(); setSafetyOn(false); setSafetyMsg(null); }}>{t('settings.safetyRemove')}</button>
+            </div>
+          )}
+          <form className="row" onSubmit={(e) => { e.preventDefault(); if (safetyPass.length >= 8) saveSafety(); }}>
+            <label htmlFor="safety-pass" className="sr-only">{t('settings.safety')}</label>
+            <input id="safety-pass" type="password" autoComplete="new-password" value={safetyPass} onChange={(e) => setSafetyPass(e.target.value)} placeholder={t('setup.tooShort')} style={{ maxWidth: 300 }} />
+            <button className="btn btn-primary" disabled={safetyPass.length < 8 || safetyBusy}>{safetyBusy ? t('setup.creating') : t('settings.safetySet')}</button>
+          </form>
+          {safetyMsg && <p className={`callout small ${safetyMsg.ok ? 'callout-ok' : 'callout-danger'}`} role="status" style={{ margin: 0 }}>{safetyMsg.text}</p>}
+        </section>
+      )}
+
+      {!decoy && (
+        <section className="card stack">
+          <h2 style={{ fontSize: '1.2rem' }}>{t('settings.backup')}</h2>
+          <p className="muted" style={{ margin: 0 }}>{t('settings.backupHelp')}</p>
+          <div><button className="btn btn-ghost" onClick={backup}>⬇ {t('settings.backupButton')}</button></div>
+        </section>
+      )}
+
       <section className="card stack">
         <h2 style={{ fontSize: '1.2rem' }}>{t('settings.demo')}</h2>
         <p className="muted" style={{ margin: 0 }}>{t('settings.demoHelp')}</p>
@@ -96,7 +155,7 @@ export function Settings() {
           <input id="wipe" type="text" autoComplete="off" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
         </div>
         <div>
-          <button className="btn btn-danger" disabled={confirmText.trim().toUpperCase() !== 'DELETE'} onClick={async () => { await wipeVault(); lock(); }}>
+          <button className="btn btn-danger" disabled={confirmText.trim().toUpperCase() !== 'DELETE'} onClick={async () => { await wipeVault(session ?? undefined); lock(); }}>
             {t('settings.dangerButton')}
           </button>
         </div>

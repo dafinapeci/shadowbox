@@ -265,14 +265,4 @@ export async function buildReportPdf(items: EvidenceItem[], o: ReportOptions): P
   return doc.save();
 }
 
-export function download(bytes: Uint8Array | string, filename: string, mime: string) {
-  const blob = new Blob([bytes as BlobPart], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-}
+export { download } from './download';

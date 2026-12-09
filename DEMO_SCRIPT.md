@@ -1,4 +1,4 @@
-# Demo video script (about 2 min 45 s)
+# Demo video script (about 2 min 50 s)
 
 **Set-up before recording**
 
@@ -18,10 +18,11 @@
 | 1:30–1:55 | **Evidence** tab (demo case: Settings → Add demo case, done before recording), then **Radar** | "Over three weeks the messages escalated: new accounts after blocks, 'I saw you at the library', threats to share photos. The escalation radar connects the dots and says *Danger signs*, and explains exactly why. Escalation is one of the strongest warnings of real danger, so this is the moment to get help." |
 | 1:55–2:15 | **Report** tab → For: Police → Download PDF. Show the PDF pages: summary, chart, timeline, QR | "With one tap she gets a report for the police, her university or the platform, with the timeline, screenshots, seals, timestamps and a QR code. She can even share fingerprints only, which proves what she has without showing it." |
 | 2:15–2:35 | `/verify` → **A record someone edited** → BROKEN, item 3 highlighted | "Anyone can check it. Here someone softened one message after it was sealed. The verifier says BROKEN and points to the exact item. It runs entirely in the browser; nothing is uploaded." |
-| 2:35–2:45 | Press **Esc twice** → back to Sprout. End on the landing page | "And if someone walks in: Esc twice, and it's just plants again. Shadowbox: evidence that holds up, safely in her hands." |
+| 2:35–2:50 | Press **Esc twice** → back to Sprout. Then open it with the **safety passphrase** → an empty space | "If someone walks in: Esc twice, and it's just plants. And if she's forced to open it, her safety passphrase shows an empty space. Her real evidence stays hidden. Shadowbox: evidence that holds up, safely in her hands." |
 
 **Tips**
 
+- Before recording, set a safety passphrase in Settings (for example `just-my-plants`).
 - Add the demo case **before** recording the New-item scene, or record that scene first, then add the demo case.
 - If AI is not set up on the deployed site, say "explained on the device" instead; the flow is the same.
 - Add captions; it helps the judges and it's on-theme for accessibility.

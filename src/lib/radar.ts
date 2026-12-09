@@ -4,6 +4,9 @@ import type { Category, EvidenceItem, RiskFlag } from './types';
 
 export type RadarLevel = 'calm' | 'watch' | 'rising' | 'danger';
 
+const ORDER: RadarLevel[] = ['calm', 'watch', 'rising', 'danger'];
+export const levelRank = (l: RadarLevel): number => ORDER.indexOf(l);
+
 export interface RadarReason {
   key: string;
   params?: Record<string, number>;

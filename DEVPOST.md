@@ -44,6 +44,9 @@ Online harassment rarely starts with a threat. It starts with "why aren't you an
 - **📈 Warns about escalation.** The radar reads the whole history and explains its level: *Calm, Keep watching, Getting worse, Danger signs*. Each reason is listed: "4 incidents in the last 7 days (the week before: 2)", "the sender knows where you are", "threats to share private images".
 - **📄 Builds the report.** One tap creates a PDF for the police, a school, a lawyer or a platform, with timeline, screenshots, severity chart, seals, timestamps and a QR code. It can be made with fingerprints only, to prove what she has without revealing it.
 - **✅ Lets anyone verify it.** The public verifier shows **INTACT** or **BROKEN** and pinpoints the exact item that was edited, removed or reordered, all inside the browser.
+- **🛡️ Protects her under pressure.** A second "safety passphrase" opens an empty, normal-looking space if she is forced to unlock the app. An encrypted backup lets her restore everything on a new phone.
+- **📋 Helps her report it.** Each explanation links to the platform's help centre and gives a ready-made factual statement to paste into a report form, an email or a police form.
+- **🔎 Keeps it manageable.** She can search messages, accounts and notes, filter by platform or seriousness, and paste or drop screenshots straight in. If a new message raises the danger level, the app tells her immediately.
 - **🆘 Connects her to help.** Helplines for 11 countries plus global services (StopNCII, Take It Down), and a safety-plan checklist.
 
 ## How we built it (how the solution works and technologies used)
@@ -54,7 +57,7 @@ Online harassment rarely starts with a threat. It starts with "why aren't you an
 - **Claude (Anthropic API)** through the official TypeScript SDK in a serverless function: vision for screenshots, **structured outputs** validated with a zod schema, a trauma-informed system prompt, and server-side refusal fallback. Nothing is logged or stored.
 - **On-device analyzer:** multilingual pattern rules (EN/SQ/ES) that combine signals (for example, a threat to share images plus a deadline is sextortion), used offline, by choice, or as a fallback.
 - **Escalation radar:** explainable scoring from frequency change, a least-squares severity trend, and danger flags.
-- **pdf-lib + qrcode** generate the report fully in the browser; **Vercel** hosts the app and functions; **Vitest** covers sealing, tamper detection, encryption, the classifier and the radar (22 tests).
+- **pdf-lib + qrcode** generate the report fully in the browser; **Vercel** hosts the app and functions; **Vitest** covers sealing, tamper detection, encryption, the safety space, backup and restore, the classifier, the radar and more (31 tests).
 
 ## Challenges we ran into
 
@@ -78,7 +81,7 @@ How digital evidence is actually judged (integrity, time, chain of custody), how
 ## What's next for Shadowbox (what we would improve or add)
 
 - Capture posts directly from platforms with cryptographic proofs (e.g. TLSNotary), so screenshots aren't needed.
-- Encrypted backup to a trusted contact or advocate, and a share link for support organisations.
+- Send the encrypted backup straight to a trusted contact or advocate, and a share link for support organisations.
 - More languages and countries, verified with local NGOs and helplines.
 - A native app with a share-sheet "Save to Sprout" and a panic gesture.
 - Partnerships with schools and helplines so reports land with someone who can act.

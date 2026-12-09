@@ -109,7 +109,7 @@ img { max-width: 100%; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label, .label { font-weight: 600; font-size: 0.95rem; }
 .field .help { font-size: 0.85rem; color: var(--ink-3); }
-input[type='text'], input[type='password'], input[type='url'], input[type='datetime-local'], input[type='number'], select, textarea {
+input[type='text'], input[type='search'], input[type='password'], input[type='url'], input[type='datetime-local'], input[type='number'], select, textarea {
   font: inherit; color: var(--ink); background: var(--card);
   border: 1.5px solid var(--line); border-radius: var(--radius-sm);
   padding: 0.6rem 0.75rem; min-height: 44px; width: 100%;
@@ -321,3 +321,6 @@ html.hc .chip { background: #fff; color: #000; border: 1.5px solid #000; }
   .phone-body { min-height: 240px; }
   .phone-arrow { font-size: 20px; }
 }
+.drop-active { outline: 3px dashed var(--plum); outline-offset: 8px; border-radius: var(--radius); background: var(--plum-soft); }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.tab-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--lvl); margin-left: 6px; vertical-align: 2px; }

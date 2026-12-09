@@ -23,6 +23,11 @@ Built for **InnovateHER 2026 (Girls Who Code)**, track **Safety & Accessibility*
 | 📈 | **Escalation radar** | Looks across everything saved: frequency this week vs. last, severity trend (least-squares slope), and danger flags such as "knows where you are", weapons, threats to share images or new accounts after a block. It explains every warning. Escalation is one of the strongest predictors of danger, and this is the moment to reach out. |
 | 📄 | **Evidence report** | A PDF tailored to the police, a school, a lawyer or a platform: summary, escalation, severity chart, timeline with screenshots, seals and timestamps, and a QR code to the verifier. Can be made **with fingerprints only**, which proves what she has without showing it. |
 | ✅ | **Public verifier** (`/verify`) | Anyone can drop in the evidence file and see **INTACT** or **BROKEN**, down to the exact item and field that changed. It checks content, file, seal, signature, chain and the timestamp authority's signature, entirely in the browser. You can also drop in an original screenshot to see which sealed item it is. |
+| 🛡️ | **Safety passphrase** | If she is forced to unlock it, a second passphrase opens an empty space that looks normal. The real evidence stays hidden, and that space's Settings show no trace of the feature. |
+| 💾 | **Encrypted backup** | A one-file backup, still locked with her passphrase and named like a plant-app backup, can be restored on a new phone if hers is lost or taken. |
+| 📋 | **Report helper** | Under each explanation: a link to that platform's help centre and a ready-made factual statement (account, date, message, type, evidence fingerprint) to paste into a report form, an email or a police form. |
+| 🔎 | **Find anything** | Search messages, accounts and notes (accent-insensitive), filter by platform or "serious and dangerous only", oldest or newest first. Paste (Ctrl+V) or drag a screenshot straight onto the New screen. |
+| 🚨 | **Radar alerts** | When a newly saved message raises the danger level, she is told immediately, and the Radar tab shows a warning dot. |
 | 🆘 | **Get help** | Helplines by country (Kosovo, Albania, North Macedonia, US, UK, Ireland, Canada, Australia, Germany, Spain, India), global services (StopNCII, Take It Down…), and a safety-plan checklist. |
 | ♿ | **Accessible** | Three languages, plain language, keyboard and screen-reader friendly (labels, live regions, skip link, chart data table), text size, high contrast, reduced motion, mobile first. |
 
@@ -59,7 +64,7 @@ flowchart LR
 - **AI:** [Claude](https://www.anthropic.com/claude) via the official Anthropic TypeScript SDK, with structured outputs (zod schema) and vision
 - **PDF:** [pdf-lib](https://pdf-lib.js.org), [qrcode](https://github.com/soldair/node-qrcode)
 - **API:** two serverless functions on Vercel (`api/analyze.ts`, `api/timestamp.ts`) plus `api/health.ts`
-- **Tests:** Vitest (22 tests: sealing, tamper detection, vault encryption, classifier in 3 languages, radar, API handling)
+- **Tests:** Vitest (31 tests: sealing, tamper detection, vault encryption, safety space, backup and restore, classifier in 3 languages, radar, filters, statements, API handling)
 
 ## Repository layout
 
@@ -109,8 +114,9 @@ npx tsx scripts/make-samples.ts   # regenerate the verifier's sample files (need
 ## Limitations and next steps
 
 - The signing key lives in her vault, so a signature proves the record wasn't changed after sealing, not who wrote it. The independent timestamp proves *when* it existed.
+- The safety space hides evidence from someone looking at the app, not from someone forensically inspecting the browser's storage.
 - A screenshot can't prove that a platform really showed the message. A next step is capturing posts directly from the platform (for example with TLSNotary proofs).
-- Next: an encrypted backup to a trusted contact, a share-with-advocate link, more languages and countries, a native app with a share-sheet "Save to Sprout", and partnerships with helplines.
+- Next: sending the encrypted backup straight to a trusted contact, a share-with-advocate link, more languages and countries, a native app with a share-sheet "Save to Sprout", and partnerships with helplines.
 
 ## Acknowledgments
 

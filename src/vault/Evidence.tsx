@@ -1,5 +1,7 @@
 // The sealed evidence, in the order it happened.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { filterEvidence, isFiltered, NO_FILTER, type EvidenceFilter } from '../lib/filter';
+import type { Key } from '../i18n/en';
 import { useI18n } from '../i18n';
 import { useVault } from '../state/vault';
 import { usePrefs } from '../state/prefs';
@@ -9,6 +11,7 @@ import { getAnalysis } from '../lib/analyzeClient';
 import { tsaLabel } from '../lib/seal';
 import type { EvidenceItem } from '../lib/types';
 import { AnalysisCard, SeverityChip } from '../components/AnalysisCard';
+import { ReportHelper } from '../components/ReportHelper';
 import type { Tab } from './VaultApp';
 
 function ItemCard({ item, go }: { item: EvidenceItem; go: (t: Tab) => void }) {
@@ -71,6 +74,7 @@ function ItemCard({ item, go }: { item: EvidenceItem; go: (t: Tab) => void }) {
         {open && (
           <div id={detailsId} className="stack" style={{ marginTop: 12 }}>
             {a && <AnalysisCard analysis={a} onHelp={() => go('help')} />}
+            <ReportHelper item={item} />
             {item.note && (
               <div><h3>{t('evidence.note')}</h3><p>{item.note}</p></div>
             )}
@@ -92,7 +96,10 @@ export function Evidence({ go }: { go: (t: Tab) => void }) {
   const { items, stampMissing } = useVault();
   const [stamping, setStamping] = useState(false);
   const pending = items.filter((i) => !i.seal.timestamp).length;
-  const ordered = [...items].sort((a, b) => a.content.occurredAt.localeCompare(b.content.occurredAt));
+  const [filter, setFilter] = useState<EvidenceFilter>(NO_FILTER);
+  const ordered = useMemo(() => filterEvidence(items, filter), [items, filter]);
+  const platforms = useMemo(() => [...new Set(items.map((i) => i.content.platform))], [items]);
+  const set = (p: Partial<EvidenceFilter>) => setFilter((f) => ({ ...f, ...p }));
 
   return (
     <div>
@@ -115,9 +122,43 @@ export function Evidence({ go }: { go: (t: Tab) => void }) {
               </button>
             )}
           </div>
-          <ol className="timeline">
-            {ordered.map((item) => <ItemCard key={item.id} item={item} go={go} />)}
-          </ol>
+          <div className="card card-tight filter-bar" role="search">
+            <div className="field" style={{ flex: '2 1 220px' }}>
+              <label htmlFor="ev-q" className="sr-only">{t('evidence.search')}</label>
+              <input id="ev-q" type="search" value={filter.query} onChange={(e) => set({ query: e.target.value })} placeholder={t('evidence.searchPlaceholder')} />
+            </div>
+            <div className="field" style={{ flex: '1 1 150px' }}>
+              <label htmlFor="ev-p" className="sr-only">{t('analyze.platform')}</label>
+              <select id="ev-p" value={filter.platform} onChange={(e) => set({ platform: e.target.value as EvidenceFilter['platform'] })}>
+                <option value="all">{t('evidence.allPlatforms')}</option>
+                {platforms.map((p) => <option key={p} value={p}>{t(`platform.${p}` as Key)}</option>)}
+              </select>
+            </div>
+            <div className="field" style={{ flex: '1 1 150px' }}>
+              <label htmlFor="ev-s" className="sr-only">{t('evidence.sort')}</label>
+              <select id="ev-s" value={filter.newestFirst ? 'new' : 'old'} onChange={(e) => set({ newestFirst: e.target.value === 'new' })}>
+                <option value="old">{t('evidence.oldest')}</option>
+                <option value="new">{t('evidence.newest')}</option>
+              </select>
+            </div>
+            <label className="row small" style={{ gap: 6, flex: '1 1 100%' }}>
+              <input type="checkbox" checked={filter.seriousOnly} onChange={(e) => set({ seriousOnly: e.target.checked })} style={{ width: 18, height: 18, accentColor: 'var(--plum)' }} />
+              {t('evidence.seriousOnly')}
+            </label>
+          </div>
+          {isFiltered(filter) && (
+            <p className="row small muted" role="status">
+              {t('evidence.showing', { n: ordered.length, total: items.length })}
+              <button className="btn btn-ghost btn-small" onClick={() => setFilter({ ...NO_FILTER, newestFirst: filter.newestFirst })}>{t('evidence.clear')}</button>
+            </p>
+          )}
+          {ordered.length === 0 ? (
+            <p className="card">{t('evidence.noMatch')}</p>
+          ) : (
+            <ol className="timeline">
+              {ordered.map((item) => <ItemCard key={item.id} item={item} go={go} />)}
+            </ol>
+          )}
         </>
       )}
     </div>

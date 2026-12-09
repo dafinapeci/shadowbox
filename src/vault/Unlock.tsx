@@ -1,7 +1,7 @@
 // Unlock an existing vault, or create one the first time.
 import { useEffect, useState, type FormEvent } from 'react';
 import { useI18n } from '../i18n';
-import { createVault, setCodeWord, unlockVault, vaultExists, WrongPassphraseError, DEFAULT_CODE_WORD } from '../lib/vault';
+import { BadBackupError, createVault, importBackup, setCodeWord, unlockVault, vaultExists, WrongPassphraseError, DEFAULT_CODE_WORD } from '../lib/vault';
 import { useVault } from '../state/vault';
 
 export function Unlock() {
@@ -13,6 +13,19 @@ export function Unlock() {
   const [word, setWord] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  async function restore(file: File) {
+    setError('');
+    try {
+      const n = await importBackup(JSON.parse(await file.text()));
+      setNotice(t('setup.restoreDone', { n }));
+      setPass('');
+      setExists(true);
+    } catch (e) {
+      setError(e instanceof BadBackupError || e instanceof SyntaxError ? t('setup.restoreBad') : String(e));
+    }
+  }
 
   useEffect(() => {
     vaultExists().then(setExists);
@@ -47,6 +60,7 @@ export function Unlock() {
       {exists ? (
         <form className="card stack" onSubmit={submitUnlock}>
           <h1 style={{ fontSize: '1.6rem' }}>{t('unlock.title')}</h1>
+          {notice && <p className="callout callout-ok small" role="status" style={{ margin: 0 }}>{notice}</p>}
           <div className="field">
             <label htmlFor="pass">{t('unlock.passphrase')}</label>
             <input id="pass" type="password" autoFocus autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} />
@@ -75,6 +89,12 @@ export function Unlock() {
           <p className="callout callout-warn small" style={{ margin: 0 }}>{t('setup.warning')}</p>
           {error && <p className="error-text" role="alert">{error}</p>}
           <button className="btn btn-primary btn-block" disabled={busy}>{busy ? t('setup.creating') : t('setup.create')}</button>
+          <details>
+            <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{t('setup.restore')}</summary>
+            <p className="small muted">{t('setup.restoreHelp')}</p>
+            <input id="restore" type="file" accept="application/json,.json" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) restore(f); e.target.value = ''; }} />
+            <label htmlFor="restore" className="btn btn-ghost btn-small" style={{ cursor: 'pointer' }}>📂 {t('setup.restore')}</label>
+          </details>
           <button type="button" className="btn btn-ghost btn-block" onClick={lock}>{t('unlock.backToPlants')}</button>
         </form>
       )}

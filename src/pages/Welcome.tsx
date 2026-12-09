@@ -11,7 +11,7 @@ import { HeroVisual } from '../components/HeroVisual';
 const STEP_ICONS = ['🔍', '🔒', '📈', '📄'];
 
 export function Welcome() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { open, setScreen } = useVault();
   const navigate = useNavigate();
   const [progress, setProgress] = useState<{ n: number; total: number } | null>(null);
@@ -29,7 +29,7 @@ export function Welcome() {
     }
     setProgress({ n: 0, total: 1 });
     const session = await createVault(DEMO_PASSPHRASE);
-    await loadDemoCase(session, [], t, (n, total) => setProgress({ n, total }));
+    await loadDemoCase(session, [], locale, (n, total) => setProgress({ n, total }));
     await open(session);
     navigate('/', { replace: true });
   }
