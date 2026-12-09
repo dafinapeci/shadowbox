@@ -3,11 +3,13 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { countryByCode, type Country } from '../data/resources';
 
 export type TextSize = 'normal' | 'large' | 'xlarge';
+export type Theme = 'system' | 'light' | 'dark';
 
 interface Prefs {
   textSize: TextSize;
   contrast: boolean;
   reduceMotion: boolean;
+  theme: Theme;
   country: string;
 }
 
@@ -27,9 +29,9 @@ function load(): Prefs {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs>;
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return { textSize: 'normal', contrast: false, reduceMotion: false, country: TZ_COUNTRY[tz] ?? 'OTHER', ...saved };
+    return { textSize: 'normal', contrast: false, reduceMotion: false, theme: 'system', country: TZ_COUNTRY[tz] ?? 'OTHER', ...saved };
   } catch {
-    return { textSize: 'normal', contrast: false, reduceMotion: false, country: 'OTHER' };
+    return { textSize: 'normal', contrast: false, reduceMotion: false, theme: 'system', country: 'OTHER' };
   }
 }
 
@@ -44,6 +46,12 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     c.toggle('hc', prefs.contrast);
     c.toggle('reduce-motion', prefs.reduceMotion);
     localStorage.setItem(KEY, JSON.stringify(prefs));
+    // Dark theme: chosen, or following the device. High contrast always wins.
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => c.toggle('dark', !prefs.contrast && (prefs.theme === 'dark' || (prefs.theme === 'system' && mq.matches)));
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
   }, [prefs]);
   const value = useMemo<PrefsValue>(
     () => ({ ...prefs, set: (p) => setPrefs((old) => ({ ...old, ...p })), countryInfo: countryByCode(prefs.country) }),

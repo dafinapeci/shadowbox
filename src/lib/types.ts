@@ -79,6 +79,13 @@ export interface EvidenceItem {
   note?: string;
   analysis?: Analysis;
   seal: Seal;
+  /** A copy of the screenshot with parts hidden, for reports. Not sealed; the original is kept. */
+  redacted?: { mime: string; dataB64: string };
+  /** What she has done about it. Editable, so not sealed. */
+  actions?: Partial<Record<CaseAction, string>>;
 }
+
+export const CASE_ACTIONS = ['reported_platform', 'blocked', 'reported_police', 'told_someone'] as const;
+export type CaseAction = (typeof CASE_ACTIONS)[number];
 
 export const GENESIS = '0'.repeat(64);

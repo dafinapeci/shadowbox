@@ -55,6 +55,28 @@ export function SeverityChart({ points, t, formatDate }: { points: RadarPoint[];
   );
 }
 
+function HourChart({ hours, peak, t }: { hours: number[]; peak?: { from: number; to: number }; t: TFunction }) {
+  const max = Math.max(1, ...hours);
+  const inPeak = (h: number) => !!peak && ((h - peak.from + 24) % 24) < 4;
+  return (
+    <figure style={{ margin: 0 }}>
+      <svg viewBox="0 0 480 120" role="img" aria-label={t('radar.whenTitle')} style={{ width: '100%', height: 'auto' }}>
+        {hours.map((n, h) => {
+          const bh = (n / max) * 84;
+          return (
+            <g key={h}>
+              <rect x={h * 20 + 2} y={96 - bh} width={16} height={Math.max(bh, n ? 2 : 0)} rx={3} fill={inPeak(h) ? 'var(--bad)' : 'var(--plum)'} opacity={inPeak(h) ? 0.9 : 0.55} />
+              {h % 6 === 0 && <text x={h === 0 ? 2 : h * 20 + 10} y={112} fontSize="10" textAnchor={h === 0 ? "start" : "middle"} fill="var(--ink-3)">{String(h).padStart(2, '0')}:00</text>}
+            </g>
+          );
+        })}
+        <line x1="0" x2="480" y1="96.5" y2="96.5" stroke="var(--line)" />
+      </svg>
+      <table className="sr-only"><tbody>{hours.map((n, h) => <tr key={h}><td>{h}:00</td><td>{n}</td></tr>)}</tbody></table>
+    </figure>
+  );
+}
+
 export function Radar({ go }: { go: (t: Tab) => void }) {
   const { t, formatDate } = useI18n();
   const { items } = useVault();
@@ -102,6 +124,18 @@ export function Radar({ go }: { go: (t: Tab) => void }) {
           <section className="card">
             <SeverityChart points={radar.points} t={t} formatDate={formatDate} />
           </section>
+          {radar.hours.some((n) => n > 0) && (
+            <section className="card stack">
+              <h3 style={{ margin: 0 }}>{t('radar.whenTitle')}</h3>
+              <HourChart hours={radar.hours} peak={radar.peak} t={t} />
+              <p className="small" style={{ margin: 0 }}>
+                {radar.peak
+                  ? t('radar.whenPeak', { from: String(radar.peak.from).padStart(2, '0'), to: String(radar.peak.to).padStart(2, '0'), pct: Math.round(radar.peak.share * 100) })
+                  : t('radar.whenSpread')}
+              </p>
+              {radar.peak && <p className="small muted" style={{ margin: 0 }}>{t('radar.whenTip')}</p>}
+            </section>
+          )}
           {radar.categories.length > 0 && (
             <section className="card">
               <h3>{t('radar.categories')}</h3>

@@ -15,6 +15,8 @@ export function Report({ go }: { go: (t: Tab) => void }) {
   const [audience, setAudience] = useState<Audience>('police');
   const [name, setName] = useState('');
   const [includeContent, setIncludeContent] = useState(true);
+  const [useRedacted, setUseRedacted] = useState(true);
+  const anyRedacted = items.some((i) => i.redacted);
   const [busy, setBusy] = useState(false);
   const [fp, setFp] = useState('');
   const verifyUrl = `${location.origin}/verify`;
@@ -38,7 +40,7 @@ export function Report({ go }: { go: (t: Tab) => void }) {
     setBusy(true);
     try {
       const { buildReportPdf, download } = await import('../lib/report');
-      const bytes = await buildReportPdf(items, { audience, name, includeContent, verifyUrl, keyFingerprint: fp, t, formatDate });
+      const bytes = await buildReportPdf(items, { audience, name, includeContent, useRedacted, verifyUrl, keyFingerprint: fp, t, formatDate });
       download(bytes, `report-${stamp}.pdf`, 'application/pdf');
     } finally {
       setBusy(false);
@@ -75,6 +77,12 @@ export function Report({ go }: { go: (t: Tab) => void }) {
           <input type="checkbox" checked={includeContent} onChange={(e) => setIncludeContent(e.target.checked)} />
           <span><strong>{t('report.includeContent')}</strong><span className="small muted">{t('report.includeContentHelp')}</span></span>
         </label>
+        {anyRedacted && includeContent && (
+          <label className="choice">
+            <input type="checkbox" checked={useRedacted} onChange={(e) => setUseRedacted(e.target.checked)} />
+            <span><strong>{t('report.useRedacted')}</strong><span className="small muted">{t('report.useRedactedHelp')}</span></span>
+          </label>
+        )}
         <div className="row">
           <button className="btn btn-primary" onClick={pdf} disabled={busy}>{busy ? t('report.building') : `⬇ ${t('report.downloadPdf')}`}</button>
           <button className="btn btn-ghost" onClick={json}>⬇ {t('report.downloadJson')}</button>

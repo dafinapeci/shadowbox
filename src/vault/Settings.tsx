@@ -1,7 +1,7 @@
 // Display, language, code word, demo case, signing key and erase.
 import { useEffect, useState } from 'react';
 import { useI18n, LOCALES, type Locale } from '../i18n';
-import { usePrefs, type TextSize } from '../state/prefs';
+import { usePrefs, type TextSize, type Theme } from '../state/prefs';
 import { useVault } from '../state/vault';
 import {
   exportBackup, hasSafetyPassphrase, removeSafetyPassphrase, SamePassphraseError, setCodeWord, setSafetyPassphrase, wipeVault,
@@ -96,6 +96,17 @@ export function Settings() {
               <label key={s}>
                 <input type="radio" name="ts" checked={prefs.textSize === s} onChange={() => prefs.set({ textSize: s })} />
                 <span>{t(`settings.textSize.${s}`)}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+          <legend className="label" style={{ marginBottom: 6 }}>{t('settings.theme')}</legend>
+          <div className="segmented">
+            {(['system', 'light', 'dark'] as Theme[]).map((th) => (
+              <label key={th}>
+                <input type="radio" name="theme" checked={prefs.theme === th} onChange={() => prefs.set({ theme: th })} />
+                <span>{t(`settings.theme.${th}`)}</span>
               </label>
             ))}
           </div>

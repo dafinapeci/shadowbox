@@ -249,3 +249,26 @@ describe('share package', () => {
     await expect(s.openSharePackage(pkg, 'AAAA-BBBB-CCCC')).rejects.toBeInstanceOf(s.WrongShareCodeError);
   });
 });
+
+describe('timestamp cover', () => {
+  it('a timestamp on the newest item covers earlier items in the chain', async () => {
+    const { timestampCover } = await import('../src/lib/coverage');
+    const { items } = await chain(4);
+    items[2]!.seal.timestamp = { tsa: 'x', token: 't', genTime: '2026-12-09T00:00:00.000Z' };
+    const cover = timestampCover(items);
+    expect([...cover.keys()]).toEqual(['1', '0']);
+    expect(cover.get('0')!.index).toBe(2);
+    expect(cover.has('3')).toBe(false); // newer than the timestamp: not covered
+  });
+});
+
+describe('radar: time of day', () => {
+  it('finds a late-night window, wrapping past midnight', async () => {
+    const { timeOfDay } = await import('../src/lib/radar');
+    const at = (h: number) => ({ content: { occurredAt: new Date(2026, 11, 5, h, 10).toISOString() } }) as EvidenceItem;
+    const r = timeOfDay([at(23), at(0), at(1), at(23), at(14)]);
+    expect(r.hours[23]).toBe(2);
+    expect(r.peak).toEqual({ from: 22, to: 2, share: 0.8 });
+    expect(timeOfDay([at(1), at(7), at(13), at(19)]).peak).toBeUndefined();
+  });
+});

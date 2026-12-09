@@ -12,6 +12,7 @@ import { PLATFORMS, type Analysis, type EvidenceContent, type EvidenceItem, type
 import { AnalysisCard } from '../components/AnalysisCard';
 import { MinorGate } from '../components/MinorGate';
 import { ReportHelper } from '../components/ReportHelper';
+import { ChatImport } from '../components/ChatImport';
 import type { Tab } from './VaultApp';
 import { computeRadar, levelRank, type RadarLevel } from '../lib/radar';
 
@@ -41,6 +42,7 @@ export function Analyze({ go }: { go: (t: Tab) => void }) {
   const [saved, setSaved] = useState<{ item: EvidenceItem; fellBack: boolean; roseTo?: RadarLevel } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   function takeImage(f: File | null | undefined) {
     if (!f || !f.type.startsWith('image/')) return;
@@ -169,6 +171,15 @@ export function Analyze({ go }: { go: (t: Tab) => void }) {
     );
   }
 
+  if (importing) {
+    return (
+      <div className="stack">
+        <div><button className="btn btn-ghost btn-small" onClick={() => setImporting(false)}>← {t('common.back')}</button></div>
+        <ChatImport onDone={() => go('evidence')} />
+      </div>
+    );
+  }
+
   if (step) {
     const order: Step[] = ['reading', 'sealing', 'timestamp'];
     return (
@@ -199,6 +210,7 @@ export function Analyze({ go }: { go: (t: Tab) => void }) {
       <div className="page-head">
         <h1>{t('analyze.title')}</h1>
         <p>{t('analyze.intro')}</p>
+        <button type="button" className="btn btn-ghost btn-small" onClick={() => setImporting(true)}>📥 {t('import.open')}</button>
       </div>
 
       <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>

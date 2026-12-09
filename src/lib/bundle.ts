@@ -80,6 +80,8 @@ export interface ItemReport {
   timestamp: CheckStatus;
   timestampTime?: string;
   timestampAuthority?: string;
+  /** Set when the item has no timestamp of its own but a later, chained item does. */
+  coveredBy?: number;
   /** Human-readable reasons for any failure, as i18n keys. */
   problems: string[];
   item: BundleItem;
@@ -169,6 +171,27 @@ export async function verifyBundle(raw: unknown, trustedPems: string[]): Promise
       problems,
       item,
     });
+  }
+
+  // A timestamp on a record also proves every earlier record in an unbroken chain existed by then,
+  // because each record contains the hash of the one before it.
+  let cover: ItemReport | undefined;
+  for (let i = reports.length - 1; i >= 0; i--) {
+    const r = reports[i]!;
+    const intact = r.seal === 'pass' && r.signature === 'pass' && r.chain === 'pass' && r.content !== 'fail' && r.file !== 'fail';
+    if (r.timestamp === 'pass' && intact) {
+      cover = r;
+      continue;
+    }
+    if (r.timestamp === 'warn' && intact && cover) {
+      r.timestamp = 'pass';
+      r.coveredBy = cover.index;
+      r.timestampTime = cover.timestampTime;
+      r.timestampAuthority = cover.timestampAuthority;
+      r.problems = r.problems.filter((p) => p !== 'verify.problem.tsMissing');
+    }
+    // The chain link from this record back to the previous one must hold for cover to pass further back.
+    if (r.chain !== 'pass' || !intact) cover = undefined;
   }
 
   const ok = reports.every((r) => [r.content, r.file, r.seal, r.signature, r.chain, r.timestamp].every((s) => s !== 'fail'));

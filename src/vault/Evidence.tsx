@@ -9,17 +9,21 @@ import { deleteItem } from '../lib/vault';
 import { dataUrl } from '../lib/image';
 import { getAnalysis } from '../lib/analyzeClient';
 import { tsaLabel } from '../lib/seal';
-import type { EvidenceItem } from '../lib/types';
+import type { EvidenceItem, TimestampToken } from '../lib/types';
+import { timestampCover } from '../lib/coverage';
 import { AnalysisCard, SeverityChip } from '../components/AnalysisCard';
 import { ReportHelper } from '../components/ReportHelper';
+import { ActionChips, CaseActions } from '../components/CaseActions';
+import { Redactor } from '../components/Redactor';
 import type { Tab } from './VaultApp';
 
-function ItemCard({ item, go }: { item: EvidenceItem; go: (t: Tab) => void }) {
+function ItemCard({ item, go, cover }: { item: EvidenceItem; go: (t: Tab) => void; cover?: { index: number; ts: TimestampToken } }) {
   const { t, locale, formatDate } = useI18n();
   const { upsert, refresh, aiAvailable } = useVault();
   const { countryInfo } = usePrefs();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [redacting, setRedacting] = useState(false);
   const c = item.content;
   const a = item.analysis;
   const ts = item.seal.timestamp;
@@ -57,13 +61,21 @@ function ItemCard({ item, go }: { item: EvidenceItem; go: (t: Tab) => void }) {
           {a ? <SeverityChip severity={a.severity} /> : <span className="chip chip-outline">{t('evidence.notAnalyzed')}</span>}
           {a?.categories.slice(0, 3).map((cat) => <span key={cat} className="chip chip-outline">{t(`cat.${cat}`)}</span>)}
           {a?.urgent && <span className="chip sev-5">⚠ {t('result.urgentTitle')}</span>}
+          <ActionChips item={item} />
+          {item.redacted && <span className="chip chip-outline">⬛ {t('redact.has')}</span>}
         </div>
         {c.text && <p className="item-text">{c.text}</p>}
         {c.url && <p className="small" style={{ wordBreak: 'break-all' }}>{t('evidence.link')}: <a href={c.url} target="_blank" rel="noreferrer noopener">{c.url}</a></p>}
-        {item.file && <img className="item-thumb" src={dataUrl(item.file.mime, item.file.dataB64)} alt={item.file.name} />}
-        <div className={`seal-line ${ts ? '' : 'pending'}`}>
-          <span aria-hidden="true">{ts ? '🔒' : '⏳'}</span>
-          {ts ? t('evidence.timestamped', { tsa: tsaLabel(ts.tsa), time: formatDate(ts.genTime) }) : `${t('evidence.sealed')} · ${t('evidence.pending')}`}
+        {item.file && (item.file.mime.startsWith('image/')
+          ? <img className="item-thumb" src={dataUrl(item.file.mime, item.file.dataB64)} alt={item.file.name} />
+          : <p className="small">📄 {item.file.name}</p>)}
+        <div className={`seal-line ${ts || cover ? '' : 'pending'}`}>
+          <span aria-hidden="true">{ts || cover ? '🔒' : '⏳'}</span>
+          {ts
+            ? t('evidence.timestamped', { tsa: tsaLabel(ts.tsa), time: formatDate(ts.genTime) })
+            : cover
+              ? t('evidence.covered', { n: cover.index + 1, time: formatDate(cover.ts.genTime) })
+              : `${t('evidence.sealed')} · ${t('evidence.pending')}`}
         </div>
         <div className="row" style={{ marginTop: 8 }}>
           <button className="btn btn-ghost btn-small" aria-expanded={open} aria-controls={detailsId} onClick={() => setOpen(!open)}>
@@ -75,6 +87,16 @@ function ItemCard({ item, go }: { item: EvidenceItem; go: (t: Tab) => void }) {
           <div id={detailsId} className="stack" style={{ marginTop: 12 }}>
             {a && <AnalysisCard analysis={a} onHelp={() => go('help')} />}
             <ReportHelper item={item} />
+            <CaseActions item={item} />
+            {item.file?.mime.startsWith('image/') && (redacting
+              ? <Redactor item={item} onClose={() => setRedacting(false)} />
+              : (
+                <div className="row">
+                  <button className="btn btn-ghost btn-small" onClick={() => setRedacting(true)}>⬛ {t('redact.button')}</button>
+                  {item.redacted && <button className="btn btn-ghost btn-small" onClick={() => upsert({ ...item, redacted: undefined })}>{t('redact.remove')}</button>}
+                </div>
+              ))}
+            {item.redacted && !redacting && <img className="item-thumb" src={dataUrl(item.redacted.mime, item.redacted.dataB64)} alt={t('redact.has')} />}
             {item.note && (
               <div><h3>{t('evidence.note')}</h3><p>{item.note}</p></div>
             )}
@@ -95,9 +117,10 @@ export function Evidence({ go }: { go: (t: Tab) => void }) {
   const { t } = useI18n();
   const { items, stampMissing } = useVault();
   const [stamping, setStamping] = useState(false);
-  const pending = items.filter((i) => !i.seal.timestamp).length;
+  const pending = items.length && !items[items.length - 1]!.seal.timestamp ? 1 : 0;
   const [filter, setFilter] = useState<EvidenceFilter>(NO_FILTER);
   const ordered = useMemo(() => filterEvidence(items, filter), [items, filter]);
+  const covers = useMemo(() => timestampCover(items), [items]);
   const platforms = useMemo(() => [...new Set(items.map((i) => i.content.platform))], [items]);
   const set = (p: Partial<EvidenceFilter>) => setFilter((f) => ({ ...f, ...p }));
 
@@ -156,7 +179,7 @@ export function Evidence({ go }: { go: (t: Tab) => void }) {
             <p className="card">{t('evidence.noMatch')}</p>
           ) : (
             <ol className="timeline">
-              {ordered.map((item) => <ItemCard key={item.id} item={item} go={go} />)}
+              {ordered.map((item) => <ItemCard key={item.id} item={item} go={go} cover={covers.get(item.id)} />)}
             </ol>
           )}
         </>

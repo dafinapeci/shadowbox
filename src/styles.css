@@ -333,3 +333,55 @@ html.hc .sos-card { background: #fff; border: 2px solid #000; }
 .bubble-user { align-self: flex-end; background: var(--plum); color: #fff; border-bottom-right-radius: 4px; }
 .bubble-assistant { align-self: flex-start; background: var(--paper); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
 html.hc .bubble-user { background: #000; }
+.import-preview { margin: 0; padding-left: 1.2rem; font-size: 0.9rem; display: grid; gap: 4px; }
+.redact-canvas { max-width: 100%; max-height: 70vh; border: 1px solid var(--line); border-radius: var(--radius-sm); cursor: crosshair; touch-action: none; display: block; }
+
+/* ---- Dark theme */
+html.dark {
+  --paper: #17131d;
+  --card: #211b2a;
+  --ink: #f1ecf6;
+  --ink-2: #d4ccdf;
+  --ink-3: #a99fb8;
+  --line: #3a3147;
+  --plum: #c9a2ef;
+  --plum-2: #e0c6fa;
+  --plum-soft: #33264a;
+  --focus: #8ab4ff;
+  --ok: #7fd3a6;
+  --ok-soft: #173326;
+  --bad: #ff8f84;
+  --bad-soft: #3a1a18;
+  --warn: #f2c26b;
+  --warn-soft: #3a2c10;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+html.dark .btn-primary { color: #1b1024; }
+html.dark .btn-danger { background: #e0544a; color: #fff; }
+html.dark .vault-header { background: #0f0c14; }
+html.dark .callout-danger { background: var(--bad-soft); border-color: #6b2b26; color: #ffd9d5; }
+html.dark .callout-ok { background: var(--ok-soft); border-color: #2c5c43; color: #d4f5e2; }
+html.dark .callout-warn { background: var(--warn-soft); border-color: #6b5420; color: #fbe7bd; }
+html.dark .callout-plum { background: var(--plum-soft); border-color: #4d3a6b; color: #eadcfa; }
+html.dark .verdict-ok { background: var(--ok-soft); color: #d4f5e2; border-color: #2c5c43; }
+html.dark .verdict-bad { background: var(--bad-soft); color: #ffd9d5; border-color: #6b2b26; }
+html.dark .sos-card { background: #2a1d22; border-color: #6b2b26; }
+html.dark .bubble-user { background: #6b3fa0; color: #fff; }
+html.dark .item-thumb, html.dark .redact-canvas { background: #fff; }
+html.dark .public-header .brand { color: var(--ink); }
+html.dark .sprout { --mint: #121a14; background: var(--mint); color: #e3efe5; }
+html.dark .sprout header { background: #18221b; border-color: #2a3a2e; }
+html.dark .sprout .logo { color: #8fd19c; }
+html.dark .sprout h1 { color: #d9eedd !important; }
+html.dark .sprout .tagline, html.dark .plant .due { color: #a9c4ae; }
+html.dark .sprout .card, html.dark .mini-plant { border-color: #2a3a2e; }
+html.dark .sprout .btn-primary { background: #3f8a4f; color: #fff; }
+html.dark .tip { background: #2a2614; border-color: #4d4422; color: #f3e9c2; }
+html.dark .icon-pick label { background: #18221b; border-color: #2a3a2e; }
+html.dark .drops span { background: #2a3a2e; }
+html.dark .leave-btn { background: #ffb8a6; }
+html.dark .sprout { --card: #18221b; --line: #2f4334; --paper: #121a14; --ink: #e3efe5; --ink-3: #a9c4ae; --plum: #8fd19c; }
+html.dark .sprout .lang-select, html.dark .sprout input { background: #121a14; }
+html.dark .radar-calm { --lvl: #5fc4c5; } html.dark .radar-watch { --lvl: #f2c26b; }
+html.dark .radar-rising { --lvl: #f59a6a; } html.dark .radar-danger { --lvl: #ff8f84; }

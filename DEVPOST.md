@@ -51,17 +51,23 @@ Online harassment rarely starts with a threat. It starts with "why aren't you an
 - **🤝 Brings help fast.** One trusted contact, one tap: an SOS text or WhatsApp message with her location. She can log offline incidents too, such as being followed home or someone waiting outside her school.
 - **🔐 Shares safely.** A locked evidence package for a lawyer or counsellor, opened on the verifier with a code she says over the phone.
 - **🔊 Reads aloud.** Every explanation can be listened to, for accessibility and for moments when reading is too much.
+- **📥 Imports a whole WhatsApp chat.** Long chats are where most harassment lives. She exports the chat, picks the person, and hundreds of messages are explained and sealed in seconds, with the original export kept as evidence.
+- **🕙 Shows when it happens,** for example "85% of incidents happen between 20:00 and 00:00", to plan around it and to strengthen a report.
+- **✅ Tracks what she has done** (reported, blocked, police, told someone) per item, and puts it in the report.
+- **⬛ Hides parts of screenshots** for reports, such as her own number or a friend's name, while the sealed original stays intact.
+- **🌙 Dark mode** for comfort and discretion at night.
 - **🆘 Connects her to help.** Helplines for 11 countries plus global services (StopNCII, Take It Down), and a safety-plan checklist.
 
 ## How we built it (how the solution works and technologies used)
 
 - **React 19 + TypeScript + Vite** single-page app, plain CSS design system, lazy-loaded so the disguise loads first.
 - **WebCrypto** for everything sensitive: AES-256-GCM encryption with a PBKDF2 key (600k iterations), SHA-256 fingerprints, ECDSA P-256 signatures. The vault lives in **IndexedDB** under plant-app names.
+- **One timestamp covers the whole chain:** each record contains the hash of the previous one, so a trusted timestamp on the newest record proves every earlier record already existed. The verifier checks the chain and shows the coverage item by item.
 - **RFC 3161 trusted timestamps:** a tiny serverless function builds the timestamp request with **PKI.js** and forwards only the hash to DigiCert (FreeTSA as fallback). The browser verifies the authority's CMS signature and certificate chain against bundled root certificates.
 - **Claude (Anthropic API)** through the official TypeScript SDK in a serverless function: vision for screenshots, **structured outputs** validated with a zod schema, a trauma-informed system prompt, and server-side refusal fallback. Nothing is logged or stored.
 - **On-device analyzer:** multilingual pattern rules (EN/SQ/ES) that combine signals (for example, a threat to share images plus a deadline is sextortion), used offline, by choice, or as a fallback.
 - **Escalation radar:** explainable scoring from frequency change, a least-squares severity trend, and danger flags.
-- **pdf-lib + qrcode** generate the report fully in the browser; **Vercel** hosts the app and functions; **Vitest** covers sealing, tamper detection, encryption, the safety space, backup and restore, share packages, the classifier, the radar and both AI endpoints (39 tests).
+- **pdf-lib + qrcode** generate the report fully in the browser; **Vercel** hosts the app and functions; **Vitest** covers sealing, tamper detection, encryption, the safety space, backup and restore, share packages, the classifier, the radar and both AI endpoints (48 tests).
 
 ## Challenges we ran into
 

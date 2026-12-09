@@ -67,13 +67,16 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     const s = sessionRef.current;
     if (!s) return 0;
     const current = await listItems(s);
+    // The newest item's timestamp also covers every earlier item in the chain,
+    // so one request is enough however many items were saved offline or imported.
+    const newest = current[current.length - 1];
     let added = 0;
-    for (const item of current.filter((i) => !i.seal.timestamp)) {
-      const ts = await fetchTimestamp(item.seal.sealHash);
-      if (!ts) break;
-      const updated = { ...item, seal: { ...item.seal, timestamp: ts } };
-      await saveItem(s, updated);
-      added++;
+    if (newest && !newest.seal.timestamp) {
+      const ts = await fetchTimestamp(newest.seal.sealHash);
+      if (ts) {
+        await saveItem(s, { ...newest, seal: { ...newest.seal, timestamp: ts } });
+        added = 1;
+      }
     }
     setItems(await listItems(s));
     return added;
@@ -84,7 +87,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   // Timestamps missed while offline are fetched as soon as possible, without her doing anything.
   useEffect(() => {
     if (!session) return;
-    if (navigator.onLine && items.some((i) => !i.seal.timestamp)) void stampRef.current();
+    if (navigator.onLine && items.length && !items[items.length - 1]!.seal.timestamp) void stampRef.current();
     const onOnline = () => void stampRef.current();
     window.addEventListener('online', onOnline);
     return () => window.removeEventListener('online', onOnline);

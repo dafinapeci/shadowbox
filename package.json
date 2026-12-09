@@ -15,6 +15,7 @@
     "@fontsource/fraunces": "^5.3.1",
     "@fontsource/inter": "^5.3.1",
     "asn1js": "^4.1.0",
+    "fflate": "^0.8.4",
     "idb": "^8.0.4",
     "pdf-lib": "^1.17.1",
     "pkijs": "^4.0.1",

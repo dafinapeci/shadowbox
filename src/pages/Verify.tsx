@@ -188,7 +188,9 @@ export function Verify() {
                           ))}
                         </ul>
                         {r.timestampTime && r.timestamp === 'pass' && (
-                          <p className="small" style={{ margin: '8px 0 0', color: 'var(--ok)' }}>🔒 {t('verify.timestampAt', { time: formatDate(r.timestampTime), tsa: r.timestampAuthority ?? '' })}</p>
+                          <p className="small" style={{ margin: '8px 0 0', color: 'var(--ok)' }}>🔒 {r.coveredBy !== undefined
+                            ? t('verify.coveredBy', { time: formatDate(r.timestampTime), n: r.coveredBy + 1 })
+                            : t('verify.timestampAt', { time: formatDate(r.timestampTime), tsa: r.timestampAuthority ?? '' })}</p>
                         )}
                         {r.problems.length > 0 && (
                           <ul className="small" style={{ margin: '8px 0 0', paddingLeft: '1.1rem', color: bad ? 'var(--bad)' : 'var(--warn)' }}>

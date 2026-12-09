@@ -6,7 +6,8 @@ import type { Key } from '../i18n/en';
 import { fromB64 } from './encoding';
 import { computeRadar } from './radar';
 import { tsaLabel } from './seal';
-import type { EvidenceItem } from './types';
+import { timestampCover } from './coverage';
+import { CASE_ACTIONS, type EvidenceItem } from './types';
 
 export type Audience = 'police' | 'school' | 'lawyer' | 'platform' | 'self';
 
@@ -14,6 +15,8 @@ export interface ReportOptions {
   audience: Audience;
   name?: string;
   includeContent: boolean;
+  /** Use the copies with hidden parts where she made them. */
+  useRedacted?: boolean;
   verifyUrl: string;
   keyFingerprint: string;
   t: TFunction;
@@ -146,6 +149,8 @@ export async function buildReportPdf(items: EvidenceItem[], o: ReportOptions): P
     [t('pdf.accounts'), senders.length ? senders.join(', ') : '-'],
     [t('pdf.highest'), `${maxSev}/5 (${t(`severity.${maxSev}` as Key)})`],
   ];
+  const reportedTo = CASE_ACTIONS.filter((x) => x !== 'told_someone').map((x) => [x, ordered.filter((i) => i.actions?.[x]).length] as const).filter(([, n]) => n > 0);
+  if (reportedTo.length) rows.push([t('pdf.actions'), reportedTo.map(([x, n]) => `${t(`action.${x}` as Key)}: ${n}/${ordered.length}`).join('; ')]);
   if (radar.enough) rows.push([t('pdf.radar'), `${t(`radar.level.${radar.level}`)}: ${radar.reasons.slice(0, 4).map((r) => t(r.key as Key, r.params)).join('; ')}`]);
   for (const [k, v] of rows) {
     const startY = w.y;
@@ -182,6 +187,7 @@ export async function buildReportPdf(items: EvidenceItem[], o: ReportOptions): P
   }
 
   // ---- Timeline
+  const covers = timestampCover(items);
   w.text(t('pdf.timeline'), { size: 13, font: bold, color: PLUM, gap: 6 });
   for (const item of ordered) {
     const c = item.content;
@@ -207,7 +213,8 @@ export async function buildReportPdf(items: EvidenceItem[], o: ReportOptions): P
       }
       if (c.url) w.text(`${t('pdf.link')}: ${c.url}`, { size: 9 });
       if (item.file) {
-        const img = await embedImage(doc, item.file.mime, item.file.dataB64);
+        const red = o.useRedacted && item.redacted ? item.redacted : undefined;
+        const img = await embedImage(doc, red?.mime ?? item.file.mime, red?.dataB64 ?? item.file.dataB64);
         if (img) {
           const maxW = 240, maxH = 300;
           const scale = Math.min(maxW / img.width, maxH / img.height, 1);
@@ -216,6 +223,7 @@ export async function buildReportPdf(items: EvidenceItem[], o: ReportOptions): P
           w.page.drawImage(img, { x: M + 10, y: w.y - ih, width: iw, height: ih });
           w.page.drawRectangle({ x: M + 10, y: w.y - ih, width: iw, height: ih, borderColor: LINE, borderWidth: 0.8 });
           w.y -= ih + 8;
+          if (red) w.text(t('pdf.redacted'), { size: 8, color: MUTED });
         } else {
           w.text(item.file.name, { size: 9, color: MUTED });
         }
@@ -229,13 +237,21 @@ export async function buildReportPdf(items: EvidenceItem[], o: ReportOptions): P
       w.text(label, { size: 9, font: bold, gap: 1 });
       if (o.includeContent) w.text(a.summary, { size: 9, x: M + 10 });
     }
+    const done = CASE_ACTIONS.filter((x) => item.actions?.[x]);
+    if (done.length) w.text(`${t('pdf.actions')}: ${done.map((x) => `${t(`action.${x}` as Key)} (${formatDate(item.actions![x]!, false)})`).join('; ')}`, { size: 9 });
     if (item.note && o.includeContent) {
       w.text(`${t('pdf.note')}: ${item.note}`, { size: 9, color: MUTED });
     }
     w.text(t('pdf.sealed', { time: formatDate(item.seal.record.savedAt), hash: '' }), { size: 8, color: MUTED, gap: 0 });
     w.text(item.seal.sealHash, { size: 7.5, font: mono, color: MUTED, gap: 1 });
     const ts = item.seal.timestamp;
-    w.text(ts ? t('pdf.timestamp', { time: formatDate(ts.genTime), tsa: tsaLabel(ts.tsa) }) : t('pdf.noTimestamp'), { size: 8, color: ts ? rgb(0.12, 0.44, 0.29) : rgb(0.54, 0.33, 0), gap: 6 });
+    const cov = covers.get(item.id);
+    const tsLine = ts
+      ? t('pdf.timestamp', { time: formatDate(ts.genTime), tsa: tsaLabel(ts.tsa) })
+      : cov
+        ? t('pdf.covered', { n: cov.index + 1, time: formatDate(cov.ts.genTime), tsa: tsaLabel(cov.ts.tsa) })
+        : t('pdf.noTimestamp');
+    w.text(tsLine, { size: 8, color: ts || cov ? rgb(0.12, 0.44, 0.29) : rgb(0.54, 0.33, 0), gap: 6 });
   }
 
   // ---- How to verify

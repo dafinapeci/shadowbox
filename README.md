@@ -19,7 +19,7 @@ Built for **InnovateHER 2026 (Girls Who Code)**, track **Safety & Accessibility*
 |---|---|---|
 | 🌱 | **Disguised as Sprout** | A real, working plant-watering tracker. Adding a plant named with the secret code word opens Shadowbox. **Esc twice** or **Leave quickly** returns to the plants instantly. Nothing in the address bar, tab title or browser storage names it. |
 | 🔍 | **Understand it** | Paste a message or add a screenshot. **Claude** (Anthropic's AI, with vision) names the kind of abuse (threat, sextortion, stalking, doxxing, impersonation…), rates its severity 0–5, flags danger signs, and gives next steps, the right report option on that platform, and a one-line legal note, in English, Albanian or Spanish. An **on-device analyzer** (no data leaves the phone) is always available as an alternative and a fallback. |
-| 🔒 | **Seal it** | Each item gets a SHA-256 fingerprint, an ECDSA P-256 signature, a link to the previous item (a hash chain), and a **trusted RFC 3161 timestamp** from an independent authority (DigiCert, with FreeTSA as fallback). Only the fingerprint is sent to get the timestamp. |
+| 🔒 | **Seal it** | Each item gets a SHA-256 fingerprint, an ECDSA P-256 signature, a link to the previous item (a hash chain), and a **trusted RFC 3161 timestamp** from an independent authority (DigiCert, with FreeTSA as fallback). Only the fingerprint is sent. Because every record contains the hash of the one before it, one timestamp on the newest item also proves that every earlier item already existed, so 500 imported messages need a single timestamp. The verifier shows which later item covers each one. |
 | 📈 | **Escalation radar** | Looks across everything saved: frequency this week vs. last, severity trend (least-squares slope), and danger flags such as "knows where you are", weapons, threats to share images or new accounts after a block. It explains every warning. Escalation is one of the strongest predictors of danger, and this is the moment to reach out. |
 | 📄 | **Evidence report** | A PDF tailored to the police, a school, a lawyer or a platform: summary, escalation, severity chart, timeline with screenshots, seals and timestamps, and a QR code to the verifier. Can be made **with fingerprints only**, which proves what she has without showing it. |
 | ✅ | **Public verifier** (`/verify`) | Anyone can drop in the evidence file and see **INTACT** or **BROKEN**, down to the exact item and field that changed. It checks content, file, seal, signature, chain and the timestamp authority's signature, entirely in the browser. You can also drop in an original screenshot to see which sealed item it is. |
@@ -33,6 +33,11 @@ Built for **InnovateHER 2026 (Girls Who Code)**, track **Safety & Accessibility*
 | 🔐 | **Locked share package** | Send the evidence to a lawyer, counsellor or friend as a locked file plus a 12-character code said separately (e.g. on a call). The verifier opens it with the code. Without it, the file reveals nothing. |
 | 💬 | **Ask for advice** | A private chat with Claude in Get help (never saved). She can choose to include a short summary of her situation (radar level and types, no messages). Four common questions have built-in answers in all three languages, so it still helps without AI or internet. |
 | 🔊 | **Read aloud** | Every explanation and advice answer can be read aloud with the device's own voice. |
+| 📥 | **WhatsApp chat import** | Import a whole exported chat (Android .txt or iPhone .zip), pick the person harassing her, and up to 500 messages are explained on the device and sealed in order. The original export file is kept as evidence too. |
+| 🕙 | **When it happens** | The radar charts incidents by hour and spots patterns ("85% happen between 20:00 and 00:00"), which helps with safety planning and with reports. |
+| ✅ | **Case tracking** | For each item: reported to the platform, blocked, reported to the police, told someone, each with its date. Shown as chips and included in the PDF. |
+| ⬛ | **Hide parts for reports** | Drag black boxes over her own number or a friend's name to make a copy for the PDF. The sealed original stays untouched in the evidence file. |
+| 🌙 | **Dark mode** | Follows the device or a setting, including a dark Sprout. High contrast always wins. |
 | 🆘 | **Get help** | Helplines by country (Kosovo, Albania, North Macedonia, US, UK, Ireland, Canada, Australia, Germany, Spain, India), global services (StopNCII, Take It Down…), and a safety-plan checklist. |
 | ♿ | **Accessible** | Three languages, plain language, keyboard and screen-reader friendly (labels, live regions, skip link, chart data table), text size, high contrast, reduced motion, mobile first. |
 
@@ -71,7 +76,7 @@ flowchart LR
 - **AI:** [Claude](https://www.anthropic.com/claude) via the official Anthropic TypeScript SDK, with structured outputs (zod schema) and vision
 - **PDF:** [pdf-lib](https://pdf-lib.js.org), [qrcode](https://github.com/soldair/node-qrcode)
 - **API:** serverless functions on Vercel: `api/analyze.ts`, `api/advice.ts`, `api/timestamp.ts`, `api/health.ts`
-- **Tests:** Vitest (39 tests: sealing, tamper detection, vault encryption, safety space, backup and restore, share packages, SOS links, classifier in 3 languages, radar, filters, statements, both AI endpoints)
+- **Tests:** Vitest (48 tests: chat import (Android, iPhone, US formats, zip), timestamp cover with a real DigiCert token, time-of-day patterns, sealing, tamper detection, vault encryption, safety space, backup and restore, share packages, SOS links, classifier in 3 languages, radar, filters, statements, both AI endpoints)
 
 ## Repository layout
 

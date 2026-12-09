@@ -26,6 +26,28 @@ export interface RadarResult {
   reasons: RadarReason[];
   points: RadarPoint[];
   categories: { category: Category; count: number }[];
+  /** Incidents per hour of the day (local time), 0–23. */
+  hours: number[];
+  /** The 4-hour window holding at least half of the incidents, if there is one. */
+  peak?: { from: number; to: number; share: number };
+}
+
+/** Counts incidents by hour and finds a 4-hour window (wrapping past midnight) that holds most of them. */
+export function timeOfDay(items: EvidenceItem[]): { hours: number[]; peak?: { from: number; to: number; share: number } } {
+  const hours = Array<number>(24).fill(0);
+  for (const i of items) {
+    const d = new Date(i.content.occurredAt);
+    if (!Number.isNaN(d.getTime())) hours[d.getHours()]!++;
+  }
+  const total = hours.reduce((a, b) => a + b, 0);
+  if (total < 4) return { hours };
+  let best = { from: 0, count: -1 };
+  for (let from = 0; from < 24; from++) {
+    const count = [0, 1, 2, 3].reduce((a, k) => a + hours[(from + k) % 24]!, 0);
+    if (count > best.count) best = { from, count };
+  }
+  const share = best.count / total;
+  return share >= 0.5 ? { hours, peak: { from: best.from, to: (best.from + 4) % 24, share } } : { hours };
 }
 
 const DAY = 86_400_000;
@@ -65,7 +87,8 @@ export function computeRadar(items: EvidenceItem[], now = new Date()): RadarResu
   for (const i of dated) for (const c of i.analysis!.categories) catCount.set(c, (catCount.get(c) ?? 0) + 1);
   const categories = [...catCount.entries()].map(([category, count]) => ({ category, count })).sort((a, b) => b.count - a.count);
 
-  if (dated.length < 2) return { enough: false, level: 'calm', score: 0, reasons: [], points, categories };
+  const tod = timeOfDay(dated);
+  if (dated.length < 2) return { enough: false, level: 'calm', score: 0, reasons: [], points, categories, ...tod };
 
   const reasons: RadarReason[] = [];
   const t = now.getTime();
@@ -103,6 +126,7 @@ export function computeRadar(items: EvidenceItem[], now = new Date()): RadarResu
   let level: RadarLevel = score >= 60 ? 'danger' : score >= 35 ? 'rising' : score >= 12 ? 'watch' : 'calm';
   if (hasDangerFlag || locationPlusThreat) level = 'danger';
 
+  if (tod.peak) reasons.push({ key: 'radar.reason.timeOfDay', params: { from: tod.peak.from, to: tod.peak.to, pct: Math.round(tod.peak.share * 100) }, weight: 2 });
   reasons.sort((a, b) => b.weight - a.weight);
-  return { enough: true, level, score: hasDangerFlag ? Math.max(score, 80) : score, reasons, points, categories };
+  return { enough: true, level, score: hasDangerFlag ? Math.max(score, 80) : score, reasons, points, categories, ...tod };
 }
