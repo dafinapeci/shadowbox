@@ -10,9 +10,9 @@ Copy each section into the matching Devpost field. Replace everything in [bracke
 
 **Challenge track:** Safety & Accessibility
 
-**Try it:** [https://your-app.vercel.app/welcome]. On that page, follow the "2-minute tour" (demo passphrase `garden-demo-2026`, code word `moonflower`, safety passphrase `just-my-plants`).
+**Try it:** https://sprout-garden-app.vercel.app/welcome. On that page, follow the "2-minute tour" (demo passphrase `garden-demo-2026`, code word `moonflower`, safety passphrase `just-my-plants`).
 
-**Source code:** [https://github.com/dafinapeci/shadowbox]
+**Source code:** https://github.com/dafinapeci/shadowbox
 
 **Built with:** react, typescript, vite, claude, anthropic-api, webcrypto, pkijs, rfc-3161, pdf-lib, indexeddb, vercel, vitest
 

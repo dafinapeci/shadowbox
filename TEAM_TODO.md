@@ -5,14 +5,14 @@ Deadline: **Dec 13, 23:00 (GMT+1)**, the earlier of the two times Devpost shows.
 ## Must do (in order)
 
 1. ~~Make the GitHub repo.~~ Done: https://github.com/dafinapeci/shadowbox (private, Zana invited with write access). **Make it public before submitting**: Settings → Danger Zone → Change visibility.
-2. **Deploy on Vercel** (free): import the repo and deploy. Open `/welcome`, `/verify` and `/` to check.
+2. ~~Deploy on Vercel.~~ Done: https://sprout-garden-app.vercel.app (tested end to end).
 3. **Get an Anthropic API key** at console.anthropic.com (a few dollars of credit is plenty for judging), add it in Vercel as `ANTHROPIC_API_KEY`, and redeploy.
 4. **Test the AI live** (explanations and Ask for advice). It was built and unit-tested with a mocked API, but it could not be called for real here (no key on this machine). Try a message and a screenshot in English, Albanian and Spanish. If anything fails, the app falls back to the on-device analyzer, so the demo never breaks.
 5. **Check the helpline numbers** in `src/data/resources.ts`. Entries marked `checked: false` (Kosovo DV line `0800 11 112`, North Macedonia SOS `15 315`) must be confirmed or removed. Also confirm Albania's emergency number (set to `112`; police `129`).
 6. **Read the Albanian translation** (`src/i18n/sq.ts`) and fix anything that sounds unnatural. Spanish (`es.ts`) is lower priority.
 7. **Record the video** using `DEMO_SCRIPT.md` (2–3 min). Upload to YouTube (unlisted is fine).
 8. **Take screenshots** (Devpost needs at least one) following the shot list at the end of `DEMO_SCRIPT.md`.
-   Also replace `[LIVE-URL]` at the top of `README.md` with your Vercel address.
+   (The live address is already in README.md and DEVPOST.md: https://sprout-garden-app.vercel.app)
 9. **Fill Devpost** from `DEVPOST.md`: replace the [brackets], add your own "why we built this" in your words, pick the Safety & Accessibility track, and add both team members.
 
 ## Good to do
