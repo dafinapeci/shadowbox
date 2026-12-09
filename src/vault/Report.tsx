@@ -6,16 +6,19 @@ import type { Audience } from '../lib/report';
 import { keyFingerprint } from '../lib/crypto';
 import type { Tab } from './VaultApp';
 import { SharePanel } from '../components/SharePanel';
+import { ItemPicker } from '../components/ItemPicker';
 
 const AUDIENCES: Audience[] = ['police', 'school', 'lawyer', 'platform', 'self'];
 
 export function Report({ go }: { go: (t: Tab) => void }) {
   const { t, formatDate } = useI18n();
-  const { items, session } = useVault();
+  const { items, session, aliases } = useVault();
   const [audience, setAudience] = useState<Audience>('police');
   const [name, setName] = useState('');
   const [includeContent, setIncludeContent] = useState(true);
   const [useRedacted, setUseRedacted] = useState(true);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(items.map((i) => i.id)));
+  const chosen = items.filter((i) => selected.has(i.id));
   const anyRedacted = items.some((i) => i.redacted);
   const [busy, setBusy] = useState(false);
   const [fp, setFp] = useState('');
@@ -40,7 +43,7 @@ export function Report({ go }: { go: (t: Tab) => void }) {
     setBusy(true);
     try {
       const { buildReportPdf, download } = await import('../lib/report');
-      const bytes = await buildReportPdf(items, { audience, name, includeContent, useRedacted, verifyUrl, keyFingerprint: fp, t, formatDate });
+      const bytes = await buildReportPdf(chosen, { audience, name, includeContent, useRedacted, aliases, verifyUrl, keyFingerprint: fp, t, formatDate });
       download(bytes, `report-${stamp}.pdf`, 'application/pdf');
     } finally {
       setBusy(false);
@@ -49,7 +52,7 @@ export function Report({ go }: { go: (t: Tab) => void }) {
 
   async function json() {
     const [{ buildBundle, bundleToText }, { download }] = await Promise.all([import('../lib/bundle'), import('../lib/report')]);
-    const bundle = await buildBundle(items, session!.publicJwk, includeContent);
+    const bundle = await buildBundle(items, session!.publicJwk, includeContent, selected);
     download(bundleToText(bundle), `evidence-${stamp}.json`, 'application/json');
   }
 
@@ -77,6 +80,7 @@ export function Report({ go }: { go: (t: Tab) => void }) {
           <input type="checkbox" checked={includeContent} onChange={(e) => setIncludeContent(e.target.checked)} />
           <span><strong>{t('report.includeContent')}</strong><span className="small muted">{t('report.includeContentHelp')}</span></span>
         </label>
+        <ItemPicker items={items} selected={selected} onChange={setSelected} />
         {anyRedacted && includeContent && (
           <label className="choice">
             <input type="checkbox" checked={useRedacted} onChange={(e) => setUseRedacted(e.target.checked)} />
@@ -84,12 +88,12 @@ export function Report({ go }: { go: (t: Tab) => void }) {
           </label>
         )}
         <div className="row">
-          <button className="btn btn-primary" onClick={pdf} disabled={busy}>{busy ? t('report.building') : `⬇ ${t('report.downloadPdf')}`}</button>
+          <button className="btn btn-primary" onClick={pdf} disabled={busy || chosen.length === 0}>{busy ? t('report.building') : `⬇ ${t('report.downloadPdf')}`}</button>
           <button className="btn btn-ghost" onClick={json}>⬇ {t('report.downloadJson')}</button>
         </div>
         <p className="callout callout-warn small" style={{ margin: 0 }}>{t('report.downloadWarning')}</p>
       </div>
-      <SharePanel includeContent={includeContent} />
+      <SharePanel includeContent={includeContent} selected={selected} />
       <section className="card">
         <h3>{t('report.howToVerify')}</h3>
         <p>{t('report.howToVerifyBody', { url: verifyUrl })}</p>

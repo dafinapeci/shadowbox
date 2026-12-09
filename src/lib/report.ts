@@ -8,6 +8,7 @@ import { computeRadar } from './radar';
 import { tsaLabel } from './seal';
 import { timestampCover } from './coverage';
 import { CASE_ACTIONS, type EvidenceItem } from './types';
+import { people, type Aliases } from './aliases';
 
 export type Audience = 'police' | 'school' | 'lawyer' | 'platform' | 'self';
 
@@ -17,6 +18,7 @@ export interface ReportOptions {
   includeContent: boolean;
   /** Use the copies with hidden parts where she made them. */
   useRedacted?: boolean;
+  aliases?: Aliases;
   verifyUrl: string;
   keyFingerprint: string;
   t: TFunction;
@@ -139,8 +141,9 @@ export async function buildReportPdf(items: EvidenceItem[], o: ReportOptions): P
   w.text(t(`pdf.for.${o.audience}` as Key), { size: 10, gap: 12 });
 
   // ---- Summary
-  const radar = computeRadar(items);
-  const senders = [...new Set(ordered.map((i) => i.content.sender).filter(Boolean))] as string[];
+  const radar = computeRadar(items, undefined, o.aliases ?? {});
+  const who = people(ordered.map((i) => i.content.sender), o.aliases ?? {});
+  const senders = who.map((p) => (p.accounts.length > 1 || p.accounts[0] !== p.person ? `${p.person} (${p.accounts.join(', ')})` : p.person));
   const maxSev = Math.max(0, ...ordered.map((i) => i.analysis?.severity ?? 0));
   w.text(t('pdf.summary'), { size: 13, font: bold, color: PLUM, gap: 6 });
   const rows: Array<[string, string]> = [

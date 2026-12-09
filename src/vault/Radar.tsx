@@ -5,6 +5,8 @@ import type { Key } from '../i18n/en';
 import { useVault } from '../state/vault';
 import { computeRadar, type RadarLevel, type RadarPoint } from '../lib/radar';
 import type { Tab } from './VaultApp';
+import { WellbeingCard } from '../components/WellbeingCard';
+import { AccountsCard } from '../components/AccountsCard';
 
 const LEVELS: RadarLevel[] = ['calm', 'watch', 'rising', 'danger'];
 const SEV_COLORS = ['#9aa3ad', '#2c8a8b', '#c58a12', '#d9622b', '#d1352a', '#8f1d15'];
@@ -79,8 +81,8 @@ function HourChart({ hours, peak, t }: { hours: number[]; peak?: { from: number;
 
 export function Radar({ go }: { go: (t: Tab) => void }) {
   const { t, formatDate } = useI18n();
-  const { items } = useVault();
-  const radar = useMemo(() => computeRadar(items), [items]);
+  const { items, aliases } = useVault();
+  const radar = useMemo(() => computeRadar(items, undefined, aliases), [items, aliases]);
   const maxCat = Math.max(1, ...radar.categories.map((c) => c.count));
 
   return (
@@ -89,6 +91,7 @@ export function Radar({ go }: { go: (t: Tab) => void }) {
         <h1>{t('radar.title')}</h1>
         <p>{t('radar.intro')}</p>
       </div>
+      <WellbeingCard onHelp={() => go('help')} />
       {!radar.enough ? (
         <div className="card"><p style={{ margin: 0 }}>{t('radar.notEnough')}</p></div>
       ) : (
@@ -136,6 +139,7 @@ export function Radar({ go }: { go: (t: Tab) => void }) {
               {radar.peak && <p className="small muted" style={{ margin: 0 }}>{t('radar.whenTip')}</p>}
             </section>
           )}
+          <AccountsCard />
           {radar.categories.length > 0 && (
             <section className="card">
               <h3>{t('radar.categories')}</h3>

@@ -92,3 +92,24 @@ describe('encrypted backup', () => {
     await expect(v.importBackup(backup)).rejects.toThrow('already exists');
   });
 });
+
+describe('backup includes per-space settings', () => {
+  it('restores the trusted contact and check-ins too', async () => {
+    let v = await import('../src/lib/vault');
+    const s = await v.createVault('real passphrase', IT);
+    const contact = await import('../src/lib/contact');
+    const secure = await import('../src/lib/securePrefs');
+    await contact.setContact(s, { name: 'Arta', phone: '+383 44 000 111' });
+    await secure.setSecure(s, 'petals', [{ date: '2026-12-09', mood: 3 }]);
+    const backup = JSON.parse(JSON.stringify(await v.exportBackup()));
+    expect(JSON.stringify(backup)).not.toContain('Arta');
+
+    globalThis.indexedDB = new IDBFactory();
+    vi.resetModules();
+    v = await import('../src/lib/vault');
+    await v.importBackup(backup);
+    const restored = await v.unlockVault('real passphrase');
+    expect((await (await import('../src/lib/contact')).getContact(restored))?.name).toBe('Arta');
+    expect(await (await import('../src/lib/securePrefs')).getSecure(restored, 'petals', [])).toHaveLength(1);
+  });
+});

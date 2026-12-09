@@ -38,6 +38,11 @@ Built for **InnovateHER 2026 (Girls Who Code)**, track **Safety & Accessibility*
 | ✅ | **Case tracking** | For each item: reported to the platform, blocked, reported to the police, told someone, each with its date. Shown as chips and included in the PDF. |
 | ⬛ | **Hide parts for reports** | Drag black boxes over her own number or a friend's name to make a copy for the PDF. The sealed original stays untouched in the evidence file. |
 | 🌙 | **Dark mode** | Follows the device or a setting, including a dark Sprout. High contrast always wins. |
+| 👥 | **Linked accounts** | Mark several accounts as the same person. The radar then flags "one person is using N accounts" (a strong sign of block evasion) and the report groups them. |
+| 🌤️ | **Wellbeing check-in** | "How are you feeling today?": five faces and an optional note, a two-week strip, and a gentle nudge toward support after several hard days. Private and never in reports. |
+| 📳 | **Shake to leave** | On phones, two strong shakes go straight back to the plants (opt-in; asks for motion permission on iPhone). |
+| 🗂️ | **Choose report items** | Pick which items appear in a PDF or share package (e.g. only serious ones). The rest stay in the evidence file as fingerprints only, so the chain still verifies with no gaps. |
+| 👋 | **First-time guide** | A short welcome card explains each section the first time a space is opened. |
 | 🆘 | **Get help** | Helplines by country (Kosovo, Albania, North Macedonia, US, UK, Ireland, Canada, Australia, Germany, Spain, India), global services (StopNCII, Take It Down…), and a safety-plan checklist. |
 | ♿ | **Accessible** | Three languages, plain language, keyboard and screen-reader friendly (labels, live regions, skip link, chart data table), text size, high contrast, reduced motion, mobile first. |
 
@@ -76,7 +81,7 @@ flowchart LR
 - **AI:** [Claude](https://www.anthropic.com/claude) via the official Anthropic TypeScript SDK, with structured outputs (zod schema) and vision
 - **PDF:** [pdf-lib](https://pdf-lib.js.org), [qrcode](https://github.com/soldair/node-qrcode)
 - **API:** serverless functions on Vercel: `api/analyze.ts`, `api/advice.ts`, `api/timestamp.ts`, `api/health.ts`
-- **Tests:** Vitest (48 tests: chat import (Android, iPhone, US formats, zip), timestamp cover with a real DigiCert token, time-of-day patterns, sealing, tamper detection, vault encryption, safety space, backup and restore, share packages, SOS links, classifier in 3 languages, radar, filters, statements, both AI endpoints)
+- **Tests:** Vitest (53 tests: linked accounts, wellbeing, shake detection, partial reports, chat import (Android, iPhone, US formats, zip), timestamp cover with a real DigiCert token, time-of-day patterns, sealing, tamper detection, vault encryption, safety space, backup and restore, share packages, SOS links, classifier in 3 languages, radar, filters, statements, both AI endpoints)
 
 ## Repository layout
 
@@ -126,6 +131,7 @@ npx tsx scripts/make-samples.ts   # regenerate the verifier's sample files (need
 ## Limitations and next steps
 
 - The signing key lives in her vault, so a signature proves the record wasn't changed after sealing, not who wrote it. The independent timestamp proves *when* it existed.
+- Shake-to-leave needs motion sensors; desktop browsers and some phones refuse them, and the app says so.
 - The safety space hides evidence from someone looking at the app, not from someone forensically inspecting the browser's storage.
 - A screenshot can't prove that a platform really showed the message. A next step is capturing posts directly from the platform (for example with TLSNotary proofs).
 - Next: sending the encrypted backup straight to a trusted contact, a share-with-advocate link, more languages and countries, a native app with a share-sheet "Save to Sprout", and partnerships with helplines.

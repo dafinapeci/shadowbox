@@ -10,6 +10,7 @@ interface Prefs {
   contrast: boolean;
   reduceMotion: boolean;
   theme: Theme;
+  shakeToLeave: boolean;
   country: string;
 }
 
@@ -29,9 +30,9 @@ function load(): Prefs {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs>;
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return { textSize: 'normal', contrast: false, reduceMotion: false, theme: 'system', country: TZ_COUNTRY[tz] ?? 'OTHER', ...saved };
+    return { textSize: 'normal', contrast: false, reduceMotion: false, theme: 'system', shakeToLeave: false, country: TZ_COUNTRY[tz] ?? 'OTHER', ...saved };
   } catch {
-    return { textSize: 'normal', contrast: false, reduceMotion: false, theme: 'system', country: 'OTHER' };
+    return { textSize: 'normal', contrast: false, reduceMotion: false, theme: 'system', shakeToLeave: false, country: 'OTHER' };
   }
 }
 

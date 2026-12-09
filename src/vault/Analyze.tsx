@@ -25,7 +25,7 @@ function localDateTimeValue(d = new Date()): string {
 
 export function Analyze({ go }: { go: (t: Tab) => void }) {
   const { t, locale, formatDate } = useI18n();
-  const { session, items, upsert, aiAvailable } = useVault();
+  const { session, items, upsert, aiAvailable, aliases } = useVault();
   const { countryInfo } = usePrefs();
   const [kind, setKind] = useState<ItemKind>('message');
   const [platform, setPlatform] = useState<Platform>('instagram');
@@ -139,8 +139,8 @@ export function Analyze({ go }: { go: (t: Tab) => void }) {
     if (ts) await upsert(final);
     setStep(null);
     // Did this item make the escalation radar worse?
-    const before = computeRadar(items);
-    const after = computeRadar([...items, final]);
+    const before = computeRadar(items, undefined, aliases);
+    const after = computeRadar([...items, final], undefined, aliases);
     const rose = after.enough && levelRank(after.level) > levelRank(before.enough ? before.level : 'calm') && levelRank(after.level) >= levelRank('watch');
     setSaved({ item: final, fellBack, roseTo: rose ? after.level : undefined });
   }

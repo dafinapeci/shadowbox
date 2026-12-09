@@ -56,6 +56,10 @@ Online harassment rarely starts with a threat. It starts with "why aren't you an
 - **✅ Tracks what she has done** (reported, blocked, police, told someone) per item, and puts it in the report.
 - **⬛ Hides parts of screenshots** for reports, such as her own number or a friend's name, while the sealed original stays intact.
 - **🌙 Dark mode** for comfort and discretion at night.
+- **👥 Sees through new accounts.** She can link accounts that belong to the same person; the radar then flags block evasion, one of the clearest signs someone won't stop.
+- **🌤️ Checks in on her.** A private daily "How are you feeling?" with a two-week view, and gentle encouragement to reach out after several hard days.
+- **📳 Shake to leave** on phones, in addition to the Leave button and Esc twice.
+- **🗂️ Shares only what's needed.** She chooses which items go into a report; the rest remain as fingerprints so the record is still provably complete.
 - **🆘 Connects her to help.** Helplines for 11 countries plus global services (StopNCII, Take It Down), and a safety-plan checklist.
 
 ## How we built it (how the solution works and technologies used)
@@ -67,7 +71,7 @@ Online harassment rarely starts with a threat. It starts with "why aren't you an
 - **Claude (Anthropic API)** through the official TypeScript SDK in a serverless function: vision for screenshots, **structured outputs** validated with a zod schema, a trauma-informed system prompt, and server-side refusal fallback. Nothing is logged or stored.
 - **On-device analyzer:** multilingual pattern rules (EN/SQ/ES) that combine signals (for example, a threat to share images plus a deadline is sextortion), used offline, by choice, or as a fallback.
 - **Escalation radar:** explainable scoring from frequency change, a least-squares severity trend, and danger flags.
-- **pdf-lib + qrcode** generate the report fully in the browser; **Vercel** hosts the app and functions; **Vitest** covers sealing, tamper detection, encryption, the safety space, backup and restore, share packages, the classifier, the radar and both AI endpoints (48 tests).
+- **pdf-lib + qrcode** generate the report fully in the browser; **Vercel** hosts the app and functions; **Vitest** covers sealing, tamper detection, encryption, the safety space, backup and restore, share packages, the classifier, the radar and both AI endpoints (53 tests).
 
 ## Challenges we ran into
 

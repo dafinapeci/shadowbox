@@ -10,14 +10,15 @@ import { Radar } from './Radar';
 import { Report } from './Report';
 import { Help } from './Help';
 import { Settings } from './Settings';
+import { WelcomeGuide } from '../components/WelcomeGuide';
 
 export type Tab = 'analyze' | 'evidence' | 'radar' | 'report' | 'help' | 'settings';
 const TABS: Tab[] = ['analyze', 'evidence', 'radar', 'report', 'help', 'settings'];
 
 export function VaultApp() {
   const { t } = useI18n();
-  const { lock, items } = useVault();
-  const radar = useMemo(() => computeRadar(items), [items]);
+  const { lock, items, aliases } = useVault();
+  const radar = useMemo(() => computeRadar(items, undefined, aliases), [items, aliases]);
   const radarAlert = radar.enough && levelRank(radar.level) >= levelRank('rising');
   const [tab, setTab] = useState<Tab>(items.length > 0 ? 'evidence' : 'analyze');
   const mainRef = useRef<HTMLElement>(null);
@@ -57,6 +58,7 @@ export function VaultApp() {
       </nav>
       <main id="vault-main" className="vault-main" ref={mainRef} tabIndex={-1} style={{ outline: 'none' }}>
         <div className="wrap">
+          <WelcomeGuide go={go} />
           {tab === 'analyze' && <Analyze go={go} />}
           {tab === 'evidence' && <Evidence go={go} />}
           {tab === 'radar' && <Radar go={go} />}

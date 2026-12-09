@@ -272,3 +272,64 @@ describe('radar: time of day', () => {
     expect(timeOfDay([at(1), at(7), at(13), at(19)]).peak).toBeUndefined();
   });
 });
+
+describe('wellbeing check-in', () => {
+  it('keeps one entry per day and suggests support after several hard days', async () => {
+    const { upsertMood, needsSupport, lastDays } = await import('../src/lib/mood');
+    let list = upsertMood([], { date: '2026-12-05', mood: 4 });
+    list = upsertMood(list, { date: '2026-12-06', mood: 2 });
+    list = upsertMood(list, { date: '2026-12-06', mood: 1 });
+    expect(list).toHaveLength(2);
+    expect(needsSupport(list)).toBe(false);
+    list = upsertMood(list, { date: '2026-12-07', mood: 2 });
+    list = upsertMood(list, { date: '2026-12-08', mood: 1 });
+    expect(needsSupport(list)).toBe(true);
+    const days = lastDays(list, 3, new Date(2026, 11, 8, 12));
+    expect(days.map((d) => d.mood)).toEqual([1, 2, 1]);
+  });
+});
+
+describe('linked accounts', () => {
+  it('groups accounts into one person and the radar flags it', async () => {
+    const { link, people } = await import('../src/lib/aliases');
+    const aliases = link({}, ['@alex.r_92', '@alex.r_92_backup'], 'Alex');
+    const groups = people(['@alex.r_92', '@ALEX.r_92_backup ', '+383 44', '@alex.r_92'], aliases);
+    expect(groups[0]).toEqual({ person: 'Alex', accounts: ['@alex.r_92', '@ALEX.r_92_backup'], count: 3 });
+    const now = new Date(Date.UTC(2026, 11, 8));
+    const mk = (days: number, sender: string): EvidenceItem => ({
+      id: sender + days,
+      content: { kind: 'message', platform: 'instagram', occurredAt: new Date(now.getTime() - days * 86_400_000).toISOString(), sender },
+      seal: { record: { v: 1, index: 0, savedAt: '', contentHash: '', prev: '' }, sealHash: '', signature: '' },
+      analysis: { isAbusive: true, categories: ['insult'], severity: 2, riskFlags: [], urgent: false, summary: '', whyItMatters: '', nextSteps: [], platformReportReason: '', legalNote: '', source: 'local', analyzedAt: '', locale: 'en' },
+    });
+    const items = [mk(5, '@alex.r_92'), mk(2, '@alex.r_92_backup')];
+    expect(computeRadar(items, now).reasons.map((r) => r.key)).not.toContain('radar.reason.samePerson');
+    expect(computeRadar(items, now, aliases).reasons.map((r) => r.key)).toContain('radar.reason.samePerson');
+  });
+});
+
+describe('shake to leave', () => {
+  it('needs two strong shakes close together, not one jolt or normal movement', async () => {
+    const { shakeDetector } = await import('../src/lib/shake');
+    const d = shakeDetector();
+    expect(d({ x: 2, y: 9.8, z: 1, t: 0 })).toBe(false); // holding the phone
+    expect(d({ x: 30, y: 10, z: 5, t: 100 })).toBe(false); // first shake
+    expect(d({ x: 31, y: 10, z: 5, t: 150 })).toBe(false); // same jolt
+    expect(d({ x: -29, y: 12, z: 4, t: 500 })).toBe(true); // second shake
+    const slow = shakeDetector();
+    expect(slow({ x: 30, y: 10, z: 5, t: 0 })).toBe(false);
+    expect(slow({ x: 30, y: 10, z: 5, t: 2000 })).toBe(false); // too far apart
+  });
+});
+
+describe('report item selection', () => {
+  it('exports unselected items as fingerprints only and the chain still verifies', async () => {
+    const { items, publicJwk } = await chain(4);
+    const bundle = JSON.parse(JSON.stringify(await buildBundle(items, publicJwk, true, new Set(['1', '3']))));
+    expect(bundle.items.map((i: { content?: unknown }) => !!i.content)).toEqual([false, true, false, true]);
+    const r = await verifyBundle(bundle, []);
+    expect(r.ok).toBe(true);
+    expect(r.items.map((i) => i.chain)).toEqual(['pass', 'pass', 'pass', 'pass']);
+    expect(r.items[0]!.content).toBe('skip');
+  });
+});

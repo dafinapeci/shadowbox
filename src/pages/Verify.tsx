@@ -165,7 +165,8 @@ export function Verify() {
                     <p className="small" style={{ margin: 0 }}>{t('verify.summary', { n: report.items.length, fp: report.keyFingerprint ?? '' })}</p>
                   </div>
                 </div>
-                {report.items.length > 0 && !report.items[0]!.item.content && <p className="callout callout-plum small">{t('verify.contentWithheld')}</p>}
+                {report.items.length > 0 && report.items.every((i) => !i.item.content) && <p className="callout callout-plum small">{t('verify.contentWithheld')}</p>}
+                {report.items.some((i) => i.item.content) && report.items.some((i) => !i.item.content) && <p className="callout callout-plum small">{t('verify.someWithheld')}</p>}
                 <ol style={{ listStyle: 'none', padding: 0, margin: 0 }} className="stack">
                   {report.items.map((r) => {
                     const bad = r.problems.some((p) => p !== 'verify.problem.tsMissing');

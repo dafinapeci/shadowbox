@@ -214,9 +214,7 @@ export async function wipeVault(s?: VaultSession): Promise<void> {
   if (s?.decoy) return clearSpace(DECOY, s.key);
   const d = await db();
   await d.clear('seeds');
-  await d.delete('prefs', MAIN);
-  await d.delete('prefs', DECOY);
-  await d.delete('prefs', 'tag');
+  for (const k of await d.getAllKeys('prefs')) if (typeof k === 'string' && !NOT_BACKED_UP.has(k)) await d.delete('prefs', k);
 }
 
 // ---- Encrypted backup -------------------------------------------------------------
@@ -224,6 +222,7 @@ export async function wipeVault(s?: VaultSession): Promise<void> {
 // passphrase, so the file is safe to keep in cloud storage or send to a trusted person.
 
 export const BACKUP_FORMAT = 'sprout-garden-backup';
+const NOT_BACKED_UP = new Set(['seeded']);
 
 export interface Backup {
   format: typeof BACKUP_FORMAT;
@@ -236,9 +235,9 @@ export interface Backup {
 export async function exportBackup(): Promise<Backup> {
   const d = await db();
   const prefs: Record<string, unknown> = {};
-  for (const k of [MAIN, DECOY, 'tag']) {
-    const v = await d.get('prefs', k);
-    if (v !== undefined) prefs[k] = v;
+  // Every vault setting (all encrypted or hashed), but not the plant app's own state.
+  for (const k of await d.getAllKeys('prefs')) {
+    if (typeof k === 'string' && !NOT_BACKED_UP.has(k)) prefs[k] = await d.get('prefs', k);
   }
   return { format: BACKUP_FORMAT, v: 1, exportedAt: new Date().toISOString(), prefs, seeds: await d.getAll('seeds') };
 }
@@ -256,7 +255,7 @@ export async function importBackup(raw: unknown): Promise<number> {
   if (!b.seeds.every((r) => typeof r.id === 'string' && isSealed(r.box))) throw new BadBackupError();
   if (await vaultExists()) throw new Error('a vault already exists on this device');
   const d = await db();
-  for (const [k, v] of Object.entries(b.prefs)) if ([MAIN, DECOY, 'tag'].includes(k)) await d.put('prefs', v, k);
+  for (const [k, v] of Object.entries(b.prefs)) if (!NOT_BACKED_UP.has(k) && /^[a-z]+2?$/.test(k)) await d.put('prefs', v, k);
   for (const row of b.seeds) await d.put('seeds', row);
   return b.seeds.length;
 }

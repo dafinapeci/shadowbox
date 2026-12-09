@@ -4,7 +4,7 @@ import { useI18n } from '../i18n';
 import { useVault } from '../state/vault';
 import { download } from '../lib/download';
 
-export function SharePanel({ includeContent }: { includeContent: boolean }) {
+export function SharePanel({ includeContent, selected }: { includeContent: boolean; selected?: Set<string> }) {
   const { t } = useI18n();
   const { items, session } = useVault();
   const [busy, setBusy] = useState(false);
@@ -18,7 +18,7 @@ export function SharePanel({ includeContent }: { includeContent: boolean }) {
     setCopied(false);
     const [{ buildBundle }, share] = await Promise.all([import('../lib/bundle'), import('../lib/share')]);
     const code = share.generateShareCode();
-    const pkg = await share.createSharePackage(await buildBundle(items, session.publicJwk, includeContent), code);
+    const pkg = await share.createSharePackage(await buildBundle(items, session.publicJwk, includeContent, selected), code);
     const name = `evidence-locked-${new Date().toISOString().slice(0, 10)}.json`;
     setResult({ code, file: new File([JSON.stringify(pkg)], name, { type: 'application/json' }) });
     setBusy(false);

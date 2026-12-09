@@ -4,6 +4,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { listItems, saveItem, type VaultSession } from '../lib/vault';
 import { fetchTimestamp } from '../lib/seal';
 import type { EvidenceItem } from '../lib/types';
+import type { Aliases } from '../lib/aliases';
+import { getSecure, setSecure } from '../lib/securePrefs';
+import { usePrefs } from './prefs';
+import { shakeDetector } from '../lib/shake';
 
 export type Screen = 'disguise' | 'unlock' | 'vault';
 
@@ -18,6 +22,8 @@ interface VaultValue {
   upsert: (item: EvidenceItem) => Promise<void>;
   stampMissing: () => Promise<number>;
   aiAvailable: boolean | null;
+  aliases: Aliases;
+  saveAliases: (a: Aliases) => Promise<void>;
 }
 
 const VaultContext = createContext<VaultValue | null>(null);
@@ -29,12 +35,14 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<EvidenceItem[]>([]);
   const [screen, setScreen] = useState<Screen>('disguise');
   const [aiAvailable, setAiAvailable] = useState<boolean | null>(null);
+  const [aliases, setAliases] = useState<Aliases>({});
   const sessionRef = useRef<VaultSession | null>(null);
   sessionRef.current = session;
 
   const lock = useCallback(() => {
     setSession(null);
     setItems([]);
+    setAliases({});
     setScreen('disguise');
     window.scrollTo(0, 0);
     // Keep the address bar neutral.
@@ -42,12 +50,18 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const open = useCallback(async (s: VaultSession) => {
+    setAliases(await getSecure<Aliases>(s, 'roots', {}));
     setItems(await listItems(s));
     setSession(s);
     setScreen('vault');
   }, []);
 
   const stampRef = useRef<() => Promise<number>>(async () => 0);
+
+  const saveAliases = useCallback(async (a: Aliases) => {
+    setAliases(a);
+    if (sessionRef.current) await setSecure(sessionRef.current, 'roots', a);
+  }, []);
 
   const refresh = useCallback(async () => {
     if (sessionRef.current) setItems(await listItems(sessionRef.current));
@@ -95,6 +109,20 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session]);
 
+  // Quick exit on phones: two strong shakes while the vault is open.
+  const { shakeToLeave } = usePrefs();
+  useEffect(() => {
+    if (!session || !shakeToLeave) return;
+    const detect = shakeDetector();
+    const onMotion = (e: DeviceMotionEvent) => {
+      const a = e.acceleration?.x != null ? e.acceleration : e.accelerationIncludingGravity;
+      if (!a || a.x == null || a.y == null || a.z == null) return;
+      if (detect({ x: a.x, y: a.y, z: a.z, t: e.timeStamp })) lock();
+    };
+    window.addEventListener('devicemotion', onMotion);
+    return () => window.removeEventListener('devicemotion', onMotion);
+  }, [session, shakeToLeave, lock]);
+
   // Quick exit: Esc twice within a second.
   useEffect(() => {
     let last = 0;
@@ -129,8 +157,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<VaultValue>(
-    () => ({ session, items, screen, setScreen, open, lock, refresh, upsert, stampMissing, aiAvailable }),
-    [session, items, screen, open, lock, refresh, upsert, stampMissing, aiAvailable],
+    () => ({ session, items, screen, setScreen, open, lock, refresh, upsert, stampMissing, aiAvailable, aliases, saveAliases }),
+    [session, items, screen, open, lock, refresh, upsert, stampMissing, aiAvailable, aliases, saveAliases],
   );
   return <VaultContext.Provider value={value}>{children}</VaultContext.Provider>;
 }

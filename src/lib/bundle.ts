@@ -46,7 +46,11 @@ export const bundleSchema = z.object({
 export type Bundle = z.infer<typeof bundleSchema>;
 export type BundleItem = z.infer<typeof bundleItemSchema>;
 
-export async function buildBundle(items: EvidenceItem[], publicJwk: JsonWebKey, includeContent: boolean): Promise<Bundle> {
+/**
+ * The whole chain is always exported so it verifies without gaps. Items left out of a report
+ * (`selected`) are exported as fingerprints only.
+ */
+export async function buildBundle(items: EvidenceItem[], publicJwk: JsonWebKey, includeContent: boolean, selected?: Set<string>): Promise<Bundle> {
   const sorted = [...items].sort((a, b) => a.seal.record.index - b.seal.record.index);
   return {
     format: BUNDLE_FORMAT,
@@ -60,7 +64,7 @@ export async function buildBundle(items: EvidenceItem[], publicJwk: JsonWebKey, 
       sealHash: it.seal.sealHash,
       signature: it.seal.signature,
       timestamp: it.seal.timestamp,
-      ...(includeContent ? { content: it.content, file: it.file } : {}),
+      ...(includeContent && (!selected || selected.has(it.id)) ? { content: it.content, file: it.file } : {}),
     })),
   };
 }

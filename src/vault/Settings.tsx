@@ -10,6 +10,7 @@ import { download } from '../lib/download';
 import { clearContact, getContact, setContact } from '../lib/contact';
 import { keyFingerprint } from '../lib/crypto';
 import { loadDemoCase } from '../lib/demo';
+import { requestMotionPermission } from '../lib/shake';
 
 export function Settings() {
   const { t, locale, setLocale } = useI18n();
@@ -17,6 +18,7 @@ export function Settings() {
   const { session, lock, refresh, items } = useVault();
   const [word, setWord] = useState('');
   const [wordSaved, setWordSaved] = useState(false);
+  const [shakeDenied, setShakeDenied] = useState(false);
   const [confirmText, setConfirmText] = useState('');
   const [fp, setFp] = useState('');
   const [demo, setDemo] = useState<{ n: number; total: number } | null>(null);
@@ -124,6 +126,16 @@ export function Settings() {
           <button className="btn btn-primary" disabled={!word.trim()}>{t('common.save')}</button>
         </form>
         {wordSaved && <p className="callout callout-ok small" role="status" style={{ margin: 0 }}>{t('settings.codeWordSaved')}</p>}
+        <label className="choice">
+          <input type="checkbox" checked={prefs.shakeToLeave} onChange={async (e) => {
+            const on = e.target.checked;
+            const allowed = on && (await requestMotionPermission());
+            setShakeDenied(on && !allowed);
+            prefs.set({ shakeToLeave: allowed });
+          }} />
+          <span><strong>{t('settings.shake')}</strong><span className="small muted">{t('settings.shakeHelp')}</span></span>
+        </label>
+        {shakeDenied && <p className="small callout callout-warn" role="status" style={{ margin: 0 }}>{t('settings.shakeDenied')}</p>}
         <div><button className="btn btn-ghost" onClick={lock}>{t('settings.lock')}</button></div>
       </section>
 

@@ -16,7 +16,7 @@ const QUESTIONS = [1, 2, 3, 4] as const;
 
 export function AdviceChat() {
   const { t, locale } = useI18n();
-  const { items, aiAvailable } = useVault();
+  const { items, aiAvailable, aliases } = useVault();
   const { countryInfo } = usePrefs();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [draft, setDraft] = useState('');
@@ -29,7 +29,7 @@ export function AdviceChat() {
   const scrollDown = () => requestAnimationFrame(() => listRef.current?.lastElementChild?.scrollIntoView({ block: 'nearest' }));
 
   function context() {
-    const r = computeRadar(items);
+    const r = computeRadar(items, undefined, aliases);
     const dates = items.map((i) => new Date(i.content.occurredAt).getTime()).filter((n) => !Number.isNaN(n));
     const days = dates.length ? Math.round((Math.max(...dates) - Math.min(...dates)) / 86_400_000) : 0;
     return { level: r.enough ? r.level : undefined, categories: r.categories.map((c) => c.category), incidents: items.length, days };

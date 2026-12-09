@@ -1,6 +1,7 @@
 // Escalation radar: reads the saved incidents and says whether things are getting worse.
 // Deterministic and explainable: every level comes with the reasons that produced it.
 import type { Category, EvidenceItem, RiskFlag } from './types';
+import { people, type Aliases } from './aliases';
 
 export type RadarLevel = 'calm' | 'watch' | 'rising' | 'danger';
 
@@ -73,7 +74,7 @@ function slopePerWeek(points: RadarPoint[]): number {
   return den === 0 ? 0 : num / den;
 }
 
-export function computeRadar(items: EvidenceItem[], now = new Date()): RadarResult {
+export function computeRadar(items: EvidenceItem[], now = new Date(), aliases: Aliases = {}): RadarResult {
   const dated = items
     .filter((i) => i.analysis && !Number.isNaN(new Date(i.content.occurredAt).getTime()))
     .sort((a, b) => a.content.occurredAt.localeCompare(b.content.occurredAt));
@@ -112,8 +113,12 @@ export function computeRadar(items: EvidenceItem[], now = new Date()): RadarResu
   for (const f of DANGER_FLAGS) if (flagsSeen.has(f)) reasons.push({ key: `radar.reason.${f}`, weight: 40 });
   for (const f of SERIOUS_FLAGS) if (flagsSeen.has(f)) reasons.push({ key: `radar.reason.${f}`, weight: 12 });
 
-  const senders = new Set(dated.map((i) => i.content.sender?.trim().toLowerCase()).filter(Boolean));
-  if (senders.size >= 2) reasons.push({ key: 'radar.reason.accounts', params: { n: senders.size }, weight: 6 });
+  const who = people(dated.map((i) => i.content.sender), aliases);
+  const accountCount = who.reduce((n, p) => n + p.accounts.length, 0);
+  if (accountCount >= 2) reasons.push({ key: 'radar.reason.accounts', params: { n: accountCount }, weight: 6 });
+  // One person behind several accounts is a strong sign they are evading blocks and won't stop.
+  const multi = who.find((p) => p.accounts.length >= 2);
+  if (multi) reasons.push({ key: 'radar.reason.samePerson', params: { n: multi.accounts.length }, weight: 14 });
 
   const spanDays = Math.round(
     (new Date(dated[dated.length - 1]!.content.occurredAt).getTime() - new Date(dated[0]!.content.occurredAt).getTime()) / DAY,

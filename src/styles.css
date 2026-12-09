@@ -385,3 +385,20 @@ html.dark .sprout { --card: #18221b; --line: #2f4334; --paper: #121a14; --ink: #
 html.dark .sprout .lang-select, html.dark .sprout input { background: #121a14; }
 html.dark .radar-calm { --lvl: #5fc4c5; } html.dark .radar-watch { --lvl: #f2c26b; }
 html.dark .radar-rising { --lvl: #f59a6a; } html.dark .radar-danger { --lvl: #ff8f84; }
+.guide { border-color: #d8c6ea; margin-bottom: 18px; }
+.guide-steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.guide-steps button { all: unset; box-sizing: border-box; display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--line); cursor: pointer; background: var(--card); }
+.guide-steps button:hover { background: var(--plum-soft); }
+.guide-steps button:focus-visible { outline: 3px solid var(--focus); }
+.guide-steps strong { display: block; }
+.mood-faces { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.mood-face { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: var(--radius-sm); border: 1.5px solid var(--line); background: var(--card); cursor: pointer; font: inherit; color: inherit; }
+.mood-face span[aria-hidden] { font-size: 1.7rem; line-height: 1.2; }
+.mood-face[aria-pressed='true'] { border-color: var(--plum); background: var(--plum-soft); }
+.mood-strip { display: flex; align-items: flex-end; gap: 4px; height: 44px; margin-top: 6px; }
+.mood-strip span { flex: 1; border-radius: 4px 4px 2px 2px; }
+.pick-list { list-style: none; padding: 0; margin: 0; max-height: 320px; overflow-y: auto; display: grid; gap: 4px; }
+.pick-list label { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 6px 8px; border-radius: var(--radius-sm); cursor: pointer; }
+.pick-list label:hover { background: var(--plum-soft); }
+.pick-list input { width: 18px; height: 18px; accent-color: var(--plum); }
+.pick-text { flex: 1 1 100%; color: var(--ink-2); padding-left: 28px; }
