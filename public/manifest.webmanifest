@@ -1,0 +1,10 @@
+{
+  "name": "Sprout",
+  "short_name": "Sprout",
+  "description": "A simple plant watering tracker.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#eef6ea",
+  "theme_color": "#2f6b3b",
+  "icons": [{ "src": "/sprout.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

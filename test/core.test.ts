@@ -1,0 +1,179 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { canonicalJson } from '../src/lib/canonical';
+import { generateSigningKey, sha256Hex } from '../src/lib/crypto';
+import { toB64, utf8 } from '../src/lib/encoding';
+import { makeSeal } from '../src/lib/seal';
+import { buildBundle, matchFile, verifyBundle } from '../src/lib/bundle';
+import { analyzeLocally } from '../src/lib/classifier';
+import { computeRadar } from '../src/lib/radar';
+import { translate } from '../src/i18n';
+import { createVault, listItems, saveItem, unlockVault, WrongPassphraseError, isCodeWord, setCodeWord } from '../src/lib/vault';
+import type { Analysis, EvidenceContent, EvidenceItem } from '../src/lib/types';
+
+const t = (k: Parameters<typeof translate>[1], p?: Record<string, string | number>) => translate('en', k, p);
+
+async function chain(n: number, withFile = false) {
+  const { privateJwk, publicJwk } = await generateSigningKey();
+  const items: EvidenceItem[] = [];
+  for (let i = 0; i < n; i++) {
+    const fileBytes = utf8(`fake screenshot ${i}`);
+    const content: EvidenceContent = {
+      kind: withFile ? 'screenshot' : 'message',
+      platform: 'instagram',
+      occurredAt: new Date(Date.UTC(2026, 10, 1 + i)).toISOString(),
+      sender: '@someone',
+      text: `message ${i}`,
+      ...(withFile ? { fileHash: await sha256Hex(fileBytes) } : {}),
+    };
+    const seal = await makeSeal(content, items[i - 1]?.seal, privateJwk);
+    items.push({ id: String(i), content, seal, ...(withFile ? { file: { name: `s${i}.png`, mime: 'image/png', dataB64: toB64(fileBytes) } } : {}) });
+  }
+  return { items, publicJwk };
+}
+
+describe('canonical JSON', () => {
+  it('sorts keys and drops undefined', () => {
+    expect(canonicalJson({ b: 1, a: { d: undefined, c: [2, 'x'] } })).toBe('{"a":{"c":[2,"x"]},"b":1}');
+  });
+});
+
+describe('sealing and verification', () => {
+  it('reports an untouched bundle as intact apart from missing timestamps', async () => {
+    const { items, publicJwk } = await chain(3, true);
+    const bundle = await buildBundle(items, publicJwk, true);
+    const report = await verifyBundle(JSON.parse(JSON.stringify(bundle)), []);
+    expect(report.ok).toBe(true);
+    expect(report.items.map((i) => [i.content, i.file, i.seal, i.signature, i.chain])).toEqual(
+      Array(3).fill(['pass', 'pass', 'pass', 'pass', 'pass']),
+    );
+    expect(report.items.every((i) => i.timestamp === 'warn')).toBe(true);
+  });
+
+  it('marks edited text, a removed item and a forged signature', async () => {
+    const { items, publicJwk } = await chain(4);
+    const bundle = JSON.parse(JSON.stringify(await buildBundle(items, publicJwk, true)));
+
+    const edited = structuredClone(bundle);
+    edited.items[1].content.text = 'something else';
+    const r1 = await verifyBundle(edited, []);
+    expect(r1.ok).toBe(false);
+    expect(r1.items[1]!.content).toBe('fail');
+    expect(r1.items[0]!.content).toBe('pass');
+
+    const removed = structuredClone(bundle);
+    removed.items.splice(1, 1);
+    const r2 = await verifyBundle(removed, []);
+    expect(r2.items[1]!.chain).toBe('fail');
+    expect(r2.items[1]!.problems).toContain('verify.problem.gap');
+
+    const reSealed = structuredClone(bundle);
+    reSealed.items[2].record.savedAt = '2020-01-01T00:00:00.000Z';
+    const r3 = await verifyBundle(reSealed, []);
+    expect(r3.items[2]!.seal).toBe('fail');
+    expect(r3.items[2]!.signature).toBe('fail');
+  });
+
+  it('works with fingerprints only and matches original files', async () => {
+    const { items, publicJwk } = await chain(2, true);
+    const slim = await buildBundle(items, publicJwk, false);
+    expect(slim.items[0]!.content).toBeUndefined();
+    expect((await verifyBundle(slim, [])).ok).toBe(true);
+    const full = await buildBundle(items, publicJwk, true);
+    expect(await matchFile(full, utf8('fake screenshot 1'))).toBe(1);
+    expect(await matchFile(full, utf8('fake screenshot 1 edited'))).toBeUndefined();
+  });
+
+  it('rejects files that are not bundles', async () => {
+    const r = await verifyBundle({ hello: 'world' }, []);
+    expect(r.formatOk).toBe(false);
+  });
+});
+
+describe('on-device classifier', () => {
+  it('finds threats and location in English, Albanian and Spanish', () => {
+    const en = analyzeLocally('I know where you live. You will regret this, watch your back', t, '112');
+    expect(en.categories).toEqual(expect.arrayContaining(['stalking', 'threat']));
+    expect(en.riskFlags).toContain('mentions_location');
+    expect(en.urgent).toBe(true);
+    const sq = analyzeLocally('E di ku jeton. Do të të vras', t, '112');
+    expect(sq.riskFlags).toEqual(expect.arrayContaining(['mentions_location', 'threat_to_life']));
+    expect(sq.severity).toBe(5);
+    const es = analyzeLocally('Si no me pagas, todos verán tus fotos', t, '112');
+    expect(es.categories).toEqual(expect.arrayContaining(['sextortion', 'image_based_abuse']));
+  });
+
+  it('does not flag an ordinary message', () => {
+    const r = analyzeLocally('See you at the library at 5?', t, '112');
+    expect(r.isAbusive).toBe(false);
+    expect(r.severity).toBe(0);
+  });
+});
+
+describe('escalation radar', () => {
+  const now = new Date(Date.UTC(2026, 11, 8));
+  const mk = (daysAgo: number, severity: number, flags: Analysis['riskFlags'] = [], cats: Analysis['categories'] = ['insult'], sender = '@a'): EvidenceItem => ({
+    id: String(daysAgo),
+    content: { kind: 'message', platform: 'instagram', occurredAt: new Date(now.getTime() - daysAgo * 86_400_000).toISOString(), sender },
+    seal: { record: { v: 1, index: 0, savedAt: '', contentHash: '', prev: '' }, sealHash: '', signature: '' },
+    analysis: { isAbusive: true, categories: cats, severity, riskFlags: flags, urgent: false, summary: '', whyItMatters: '', nextSteps: [], platformReportReason: '', legalNote: '', source: 'local', analyzedAt: '', locale: 'en' },
+  });
+
+  it('needs two incidents', () => {
+    expect(computeRadar([mk(1, 2)], now).enough).toBe(false);
+  });
+
+  it('stays calm for a couple of old insults', () => {
+    expect(computeRadar([mk(40, 2), mk(30, 2)], now).level).toBe('calm');
+  });
+
+  it('rises when incidents get more frequent and more serious', () => {
+    const r = computeRadar([mk(20, 2), mk(12, 2), mk(6, 3), mk(4, 3, ['new_account_or_ban_evasion'], ['unwanted_contact'], '@b'), mk(2, 4, ['threat_to_share_images'], ['image_based_abuse'])], now);
+    expect(['rising', 'danger']).toContain(r.level);
+    expect(r.reasons.map((x) => x.key)).toEqual(expect.arrayContaining(['radar.reason.severityRising', 'radar.reason.highSeverity']));
+  });
+
+  it('is danger when there is a threat to life', () => {
+    expect(computeRadar([mk(3, 2), mk(1, 5, ['threat_to_life'], ['threat'])], now).level).toBe('danger');
+  });
+});
+
+describe('vault', () => {
+  it('encrypts, unlocks and rejects a wrong passphrase', async () => {
+    const s = await createVault('correct horse battery', 1000);
+    const { items } = await chain(1);
+    await saveItem(s, items[0]!);
+    const again = await unlockVault('correct horse battery');
+    expect((await listItems(again))[0]!.content.text).toBe('message 0');
+    await expect(unlockVault('wrong passphrase')).rejects.toBeInstanceOf(WrongPassphraseError);
+  });
+
+  it('accepts the default code word until one is set', async () => {
+    expect(await isCodeWord('  Moonflower ')).toBe(true);
+    await setCodeWord('Fern');
+    expect(await isCodeWord('moonflower')).toBe(false);
+    expect(await isCodeWord('fern')).toBe(true);
+  });
+});
+
+describe('on-device classifier: harder cases', () => {
+  it('detects image blackmail with a deadline as sextortion', () => {
+    const r = analyzeLocally('I still have the photos you sent me. Unblock me by Friday or your whole faculty sees them.', t, '112');
+    expect(r.categories).toEqual(expect.arrayContaining(['image_based_abuse', 'sextortion']));
+    expect(r.riskFlags).toEqual(expect.arrayContaining(['threat_to_share_images', 'demands_or_ultimatum']));
+    expect(r.severity).toBe(5);
+  });
+  it('treats waiting outside her faculty as urgent stalking', () => {
+    const r = analyzeLocally("I know you finish class at 6. I'll be waiting outside the faculty.", t, '112');
+    expect(r.categories).toContain('stalking');
+    expect(r.urgent).toBe(true);
+  });
+  it('does not call a plain deadline sextortion', () => {
+    const r = analyzeLocally('Answer me by tomorrow', t, '112');
+    expect(r.categories).not.toContain('sextortion');
+  });
+  it('works in Albanian', () => {
+    const r = analyzeLocally('I kam ende fotot. Më zhblloko deri të premten.', t, '112');
+    expect(r.categories).toContain('sextortion');
+  });
+});

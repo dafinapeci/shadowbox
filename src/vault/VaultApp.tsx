@@ -1,0 +1,65 @@
+// The private side: header with the quick exit, section tabs, and the sections.
+// Sections are component state, not URLs, so browser history never reveals them.
+import { useEffect, useRef, useState } from 'react';
+import { useI18n } from '../i18n';
+import { useVault } from '../state/vault';
+import { Analyze } from './Analyze';
+import { Evidence } from './Evidence';
+import { Radar } from './Radar';
+import { Report } from './Report';
+import { Help } from './Help';
+import { Settings } from './Settings';
+
+export type Tab = 'analyze' | 'evidence' | 'radar' | 'report' | 'help' | 'settings';
+const TABS: Tab[] = ['analyze', 'evidence', 'radar', 'report', 'help', 'settings'];
+
+export function VaultApp() {
+  const { t } = useI18n();
+  const { lock, items } = useVault();
+  const [tab, setTab] = useState<Tab>(items.length > 0 ? 'evidence' : 'analyze');
+  const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    document.title = 'Sprout';
+  }, []);
+
+  function go(next: Tab) {
+    setTab(next);
+    mainRef.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+
+  return (
+    <div>
+      <a className="skip-link" href="#vault-main">{t('nav.skip')}</a>
+      <header className="vault-header">
+        <div className="wrap">
+          <span className="brand"><span className="brand-mark" aria-hidden="true" /><span className="name">{t('app.name')}</span></span>
+          <button className="leave-btn" onClick={lock}>
+            {t('nav.leave')}
+            <small>{t('nav.leaveHint')}</small>
+          </button>
+        </div>
+      </header>
+      <nav className="tabs" aria-label={t('nav.main')}>
+        <ul>
+          {TABS.map((k) => (
+            <li key={k}>
+              <button aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}>{t(`nav.${k}`)}</button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <main id="vault-main" className="vault-main" ref={mainRef} tabIndex={-1} style={{ outline: 'none' }}>
+        <div className="wrap">
+          {tab === 'analyze' && <Analyze go={go} />}
+          {tab === 'evidence' && <Evidence go={go} />}
+          {tab === 'radar' && <Radar go={go} />}
+          {tab === 'report' && <Report go={go} />}
+          {tab === 'help' && <Help />}
+          {tab === 'settings' && <Settings />}
+        </div>
+      </main>
+    </div>
+  );
+}

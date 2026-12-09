@@ -1,0 +1,117 @@
+// Public landing page: explains Shadowbox and starts the demo or a real setup.
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useI18n } from '../i18n';
+import { useVault } from '../state/vault';
+import { createVault, vaultExists, DEFAULT_CODE_WORD } from '../lib/vault';
+import { DEMO_PASSPHRASE, loadDemoCase } from '../lib/demo';
+import { PublicHeader } from '../components/PublicHeader';
+import { HeroVisual } from '../components/HeroVisual';
+
+const STEP_ICONS = ['🔍', '🔒', '📈', '📄'];
+
+export function Welcome() {
+  const { t } = useI18n();
+  const { open, setScreen } = useVault();
+  const navigate = useNavigate();
+  const [progress, setProgress] = useState<{ n: number; total: number } | null>(null);
+
+  useEffect(() => {
+    document.title = `${t('app.name')}: ${t('welcome.tagline')}`;
+    return () => { document.title = 'Sprout'; };
+  }, [t]);
+
+  async function tryDemo() {
+    if (await vaultExists()) {
+      setScreen('unlock');
+      navigate('/', { replace: true });
+      return;
+    }
+    setProgress({ n: 0, total: 1 });
+    const session = await createVault(DEMO_PASSPHRASE);
+    await loadDemoCase(session, [], t, (n, total) => setProgress({ n, total }));
+    await open(session);
+    navigate('/', { replace: true });
+  }
+
+  function start() {
+    setScreen('unlock');
+    navigate('/', { replace: true });
+  }
+
+  const steps = [1, 2, 3, 4] as const;
+
+  return (
+    <div>
+      <PublicHeader />
+      <main>
+        <section className="hero">
+          <div className="wrap hero-grid">
+          <div className="stack">
+            <h1>{t('app.name')}</h1>
+            <p className="lead">{t('welcome.tagline')}</p>
+            <div className="row">
+              <button className="btn btn-primary" onClick={tryDemo} disabled={progress !== null}>
+                {progress ? t('welcome.demoLoading', { n: progress.n, total: progress.total }) : `▶ ${t('welcome.tryDemo')}`}
+              </button>
+              <button className="btn btn-ghost" onClick={start}>{t('welcome.start')}</button>
+            </div>
+            <p className="small muted">{t('welcome.tryDemoHelp', { pass: DEMO_PASSPHRASE })} · {t('welcome.codeWordReminder', { word: DEFAULT_CODE_WORD })}</p>
+          </div>
+          <HeroVisual />
+          </div>
+        </section>
+
+        <section className="section">
+          <div className="wrap grid-2">
+            <div className="card">
+              <h2>{t('welcome.problemTitle')}</h2>
+              <p className="stat">38%</p>
+              <p>{t('welcome.problem1')}</p>
+              <p className="small muted">{t('welcome.problemSource')}</p>
+            </div>
+            <div className="card">
+              <p style={{ marginTop: 8 }}>{t('welcome.problem2')}</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="section">
+          <div className="wrap">
+            <h2>{t('welcome.howTitle')}</h2>
+            <div className="steps" style={{ marginTop: 14 }}>
+              {steps.map((n) => (
+                <div className="card" key={n}>
+                  <div className="feature-icon" aria-hidden="true">{STEP_ICONS[n - 1]}</div>
+                  <h3>{t(`welcome.step${n}Title`)}</h3>
+                  <p className="small" style={{ margin: 0 }}>{t(`welcome.step${n}`)}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="section">
+          <div className="wrap grid-2">
+            <div className="card" style={{ background: '#eef6ea', borderColor: '#d6e6cf' }}>
+              <h2>🌱 {t('welcome.disguiseTitle')}</h2>
+              <p style={{ margin: 0 }}>{t('welcome.disguise')}</p>
+            </div>
+            <div className="card">
+              <h2>{t('welcome.privacyTitle')}</h2>
+              <ul style={{ paddingLeft: '1.2rem', margin: 0 }}>
+                {(['welcome.privacy1', 'welcome.privacy2', 'welcome.privacy3', 'welcome.privacy4'] as const).map((k) => <li key={k}>{t(k)}</li>)}
+              </ul>
+            </div>
+          </div>
+        </section>
+      </main>
+      <footer className="footer">
+        <div className="wrap row" style={{ justifyContent: 'space-between' }}>
+          <span>{t('welcome.track')}</span>
+          <Link to="/verify">{t('welcome.verify')}</Link>
+        </div>
+      </footer>
+    </div>
+  );
+}
