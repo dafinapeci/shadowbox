@@ -415,9 +415,10 @@ html.dark .disguise-card { background: #18221b; border-color: #2f4334; }
   .filter-bar .field:not(:first-child) { flex: 1 1 40% !important; min-width: 0; }
   .filter-bar select { padding-left: 0.5rem; padding-right: 0.5rem; }
 }
-.hero-visual { max-width: 100%; overflow: hidden; padding: 16px 0; }
+.hero-visual { max-width: 100%; padding: 16px 0; }
 .verify-short { display: none; }
 @media (max-width: 600px) {
+  .hero-visual { overflow: hidden; }
   .phone { width: min(160px, 40vw); }
   .verify-long { display: none; }
   .verify-short { display: inline; }
@@ -430,3 +431,5 @@ html.dark .disguise-card { background: #18221b; border-color: #2f4334; }
 .phone-vault .phone-body { background: #f7f3ee; }
 .mini-item, .mini-plant { color: #221a2e; }
 .mini-alert { color: #7a1510; }
+
+@media (min-width: 821px) and (max-width: 1100px) { .phone { width: 180px; } }
