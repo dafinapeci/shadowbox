@@ -350,3 +350,13 @@ describe('on-device classifier: controlling and threatening phrases', () => {
     }
   });
 });
+
+describe('PDF text', () => {
+  it('keeps characters the PDF font can show, including bullets and Albanian letters', async () => {
+    const { pdfSafe } = await import('../src/lib/report');
+    expect(pdfSafe('+383 4• ••• 117')).toBe('+383 4• ••• 117');
+    expect(pdfSafe('Çfarë ndodhi? Ëndërr. Señal €5')).toBe('Çfarë ndodhi? Ëndërr. Señal €5');
+    expect(pdfSafe('“quoted” — dash…')).toBe('"quoted" - dash...');
+    expect(pdfSafe('emoji 🔪 here')).toBe('emoji ? here');
+  });
+});

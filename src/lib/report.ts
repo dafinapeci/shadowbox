@@ -45,7 +45,8 @@ export function pdfSafe(text: string): string {
     .replace(/…/g, '...')
     .replace(/[   ]/g, ' ')
     .replace(/\r/g, '')
-    .replace(/[^\n\x20-\x7E -ÿ€]/gu, '?');
+    // Keep everything Windows-1252 (the standard PDF fonts' encoding) can show, e.g. the bullet in a masked phone number.
+    .replace(/[^\n\x20-\x7E\u00A0-\u00FF\u20AC\u201A\u0192\u201E\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\u017D\u2022\u02DC\u2122\u0161\u203A\u0153\u017E\u0178]/gu, '?');
 }
 
 class Writer {
