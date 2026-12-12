@@ -25,12 +25,6 @@ export const COUNTRIES: Country[] = [
     emergency: '112',
     resources: [
       { name: 'Policia e Kosovës', description: 'Police', phone: '192', checked: true },
-      {
-        name: 'Linja e ndihmës për viktimat e dhunës në familje',
-        description: 'Free helpline for victims of domestic violence',
-        phone: '0800 11 112',
-        checked: false,
-      },
     ],
   },
   {
@@ -54,7 +48,6 @@ export const COUNTRIES: Country[] = [
     emergency: '112',
     resources: [
       { name: 'Police', description: 'Police', phone: '192', checked: true },
-      { name: 'SOS line for victims of domestic violence', description: 'Free and confidential', phone: '15 315', checked: false },
     ],
   },
   {

@@ -360,3 +360,14 @@ describe('PDF text', () => {
     expect(pdfSafe('emoji 🔪 here')).toBe('emoji ? here');
   });
 });
+
+describe('help lines', () => {
+  it('shows only confirmed numbers, and every country keeps its emergency number', async () => {
+    const { COUNTRIES } = await import('../src/data/resources');
+    expect(COUNTRIES.filter((c) => c.code !== 'OTHER')).toHaveLength(11);
+    for (const c of COUNTRIES) {
+      expect(c.emergency).toMatch(/\d/);
+      for (const r of c.resources) expect(r.checked, `${c.name}: ${r.name}`).toBe(true);
+    }
+  });
+});
