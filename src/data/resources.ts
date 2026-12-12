@@ -1,6 +1,6 @@
 // Help lines by country. Names are shown as written by each service.
-// `checked: false` marks entries the team must confirm before relying on them
-// (see TEAM_TODO.md). Every country also shows its emergency number.
+// `checked: false` marks entries that still need to be confirmed with the service
+// before relying on them. Every country also shows its emergency number.
 
 export interface Resource {
   name: string;
