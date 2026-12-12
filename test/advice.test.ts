@@ -16,7 +16,7 @@ vi.mock('@anthropic-ai/sdk', () => {
 });
 
 const call = async (body: unknown) => {
-  const { POST } = await import('../server/routes/advice');
+  const { POST } = await import('../api/advice');
   return POST(new Request('http://x/api/advice', { method: 'POST', body: JSON.stringify(body), headers: { 'x-forwarded-for': String(Math.random()) } }));
 };
 

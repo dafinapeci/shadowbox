@@ -26,13 +26,13 @@
     }
   ],
   "functions": {
-    "api/analyze.js": {
+    "api/analyze.ts": {
       "maxDuration": 60
     },
-    "api/timestamp.js": {
+    "api/timestamp.ts": {
       "maxDuration": 30
     },
-    "api/advice.js": {
+    "api/advice.ts": {
       "maxDuration": 60
     }
   }

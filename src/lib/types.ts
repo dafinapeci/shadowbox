@@ -1,6 +1,6 @@
 // Shapes shared across the app. The analysis schema is also what the API returns.
 import type { z } from 'zod';
-import type { analysisSchema } from './analysisSchema';
+import type { analysisSchema } from './analysisSchema.js';
 
 export const PLATFORMS = [
   'instagram', 'whatsapp', 'tiktok', 'snapchat', 'facebook', 'x', 'telegram',

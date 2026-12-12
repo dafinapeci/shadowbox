@@ -2,7 +2,7 @@
 // Used by the API function (build) and by the browser and verifier (read, check).
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
-import { fromB64, toHex } from './encoding';
+import { fromB64, toHex } from './encoding.js';
 
 let engineReady = false;
 function ensureEngine() {

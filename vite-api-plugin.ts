@@ -1,4 +1,4 @@
-// Dev only: serves server/routes/*.ts through Vite the way Vercel serves api/*.js in production.
+// Dev only: serves api/*.ts through Vite the way Vercel serves them in production.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin, ViteDevServer } from 'vite';
 
@@ -29,7 +29,7 @@ export function apiPlugin(): Plugin {
         const match = req.url?.match(/^\/api\/([a-z-]+)(?:\?.*)?$/);
         if (!match) return next();
         try {
-          const mod = (await server.ssrLoadModule(`/server/routes/${match[1]}.ts`)) as Record<string, unknown>;
+          const mod = (await server.ssrLoadModule(`/api/${match[1]}.ts`)) as Record<string, unknown>;
           const handler = mod[req.method ?? 'GET'];
           if (typeof handler !== 'function') {
             res.statusCode = 405;

@@ -1,6 +1,6 @@
 // The structured answer the AI must give. Kept apart from types.ts so zod stays out of the first page load.
 import { z } from 'zod';
-import { CATEGORIES, RISK_FLAGS } from './types';
+import { CATEGORIES, RISK_FLAGS } from './types.js';
 
 export const analysisSchema = z.object({
   isAbusive: z.boolean(),

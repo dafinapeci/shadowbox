@@ -1,0 +1,16 @@
+{
+  // Type-checks the API functions the way Vercel runs them: plain Node ESM, where every
+  // relative import must name the file exactly ('./types.js', not './types').
+  // A missing extension here crashed every function on Vercel with ERR_MODULE_NOT_FOUND.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["api/*.ts"]
+}

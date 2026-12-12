@@ -28,7 +28,7 @@ describe('POST /api/analyze', () => {
   });
 
   const call = async (body: unknown) => {
-    const { POST } = await import('../server/routes/analyze');
+    const { POST } = await import('../api/analyze');
     return POST(new Request('http://x/api/analyze', { method: 'POST', body: JSON.stringify(body), headers: { 'x-forwarded-for': String(Math.random()) } }));
   };
 
@@ -77,7 +77,7 @@ describe('POST /api/analyze with an offline note', () => {
     parse.mockReset();
     process.env.ANTHROPIC_API_KEY = 'test-key';
     parse.mockResolvedValue({ stop_reason: 'end_turn', parsed_output: good, model: 'm' });
-    const { POST } = await import('../server/routes/analyze');
+    const { POST } = await import('../api/analyze');
     await POST(new Request('http://x/api/analyze', { method: 'POST', body: JSON.stringify({ text: 'He followed me home', kind: 'note', platform: 'in_person', locale: 'en' }) }));
     const text = JSON.stringify(parse.mock.calls[0]![0].messages);
     expect(text).toContain('<account>He followed me home</account>');

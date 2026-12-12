@@ -1,8 +1,8 @@
 // POST /api/advice — Vercel function. Body: AdviceRequest. Reply: { reply, model } or { error }.
 import Anthropic from '@anthropic-ai/sdk';
-import { hasApiCredentials } from '../analyze.js';
-import { AdviceRefusedError, adviceRequestSchema, askForAdvice } from '../advice.js';
-import { json, rateLimited } from '../http.js';
+import { hasApiCredentials } from '../server/analyze.js';
+import { AdviceRefusedError, adviceRequestSchema, askForAdvice } from '../server/advice.js';
+import { json, rateLimited } from '../server/http.js';
 
 export async function POST(request: Request): Promise<Response> {
   if (rateLimited(request, 30)) return json({ error: 'rate_limited' }, 429);
