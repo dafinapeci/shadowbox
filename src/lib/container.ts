@@ -452,3 +452,43 @@ function change(d: ContainerDb, s: Space, { remove = [], add = [], setting }: Ch
     }),
   );
 }
+
+// ---- Copying the whole container ------------------------------------------------------
+
+export const REGIONS_BYTES = REGIONS.length * (HEADER_BYTES + REGION_BYTES);
+
+/** Every record of both regions in a fixed order. The size is always the same. */
+export async function exportRegions(d: ContainerDb): Promise<Bytes> {
+  await ensureRegions(d);
+  const tx = d.transaction(STORE);
+  const out = new Uint8Array(REGIONS_BYTES);
+  let at = 0;
+  for (const key of REGIONS.flatMap(regionKeys)) {
+    const record = (await tx.store.get(key))!;
+    out.set(record, at);
+    at += record.length;
+  }
+  return out;
+}
+
+/** Replaces both regions. The headers come last, so a half-finished copy never opens. */
+export function importRegions(d: ContainerDb, data: Bytes): Promise<void> {
+  if (data.length !== REGIONS_BYTES) throw new Error('wrong size');
+  return exclusive(async () => {
+    await forgetKeys(d, REGIONS);
+    const heads: Array<[string, Bytes]> = [];
+    const chunks: Array<[string, Bytes]> = [];
+    let at = 0;
+    for (const r of REGIONS) {
+      for (const key of regionKeys(r)) {
+        const size = key === headerKey(r) ? HEADER_BYTES : CHUNK_BYTES;
+        // A copy, because storing a view would store the whole file with it.
+        const record: [string, Bytes] = [key, data.slice(at, at + size)];
+        (key === headerKey(r) || key === chunkKey(r, ROOT) ? heads : chunks).push(record);
+        at += size;
+      }
+    }
+    for (let i = 0; i < chunks.length; i += FILL_BATCH) await commit(startWrite(d), chunks.slice(i, i + FILL_BATCH));
+    await commit(startWrite(d), heads);
+  });
+}

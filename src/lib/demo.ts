@@ -5,11 +5,10 @@ import { DEMO_TEXT } from './demoText';
 import { randomId, sha256Hex } from './crypto';
 import { toB64 } from './encoding';
 import { fetchTimestamp, makeSeal } from './seal';
-import { saveItem, type VaultSession } from './vault';
+import { saveItems, type VaultSession } from './vault';
 import type { Analysis, AnalysisCore, CaseAction, EvidenceContent, EvidenceItem, Platform } from './types';
 import { link } from './aliases';
 import { setSecure, getSecure } from './securePrefs';
-import { setSafetyPassphrase } from './vault';
 import { localDay, type MoodEntry } from './mood';
 
 /** Opens an empty space when used instead of the demo passphrase. */
@@ -203,7 +202,7 @@ export async function loadDemoCase(
   existing: EvidenceItem[],
   locale: Locale,
   onProgress?: (n: number, total: number) => void,
-  /** A brand-new demo vault: also add mood history and a safety passphrase. */
+  /** A brand-new demo vault: also add mood history. */
   fresh = false,
 ): Promise<void> {
   const now = Date.now();
@@ -238,23 +237,25 @@ export async function loadDemoCase(
     const analysis: Analysis = { ...e.analysis, ...translated, source: 'demo', analyzedAt: new Date().toISOString(), locale };
     const actions = e.actions ? Object.fromEntries(Object.entries(e.actions).map(([k, d]) => [k, new Date(now - d! * 86_400_000).toISOString()])) : undefined;
     const item: EvidenceItem = { id: randomId(), content, seal, analysis, ...(file ? { file } : {}), ...(e.note ? { note: e.note } : {}), ...(actions ? { actions } : {}) };
-    await saveItem(session, item);
     saved.push(item);
     onProgress?.(++step, total);
   }
+
+  await saveItems(session, saved);
 
   // The accounts all belong to the same person.
   const aliases = await getSecure<Record<string, string>>(session, 'roots', {});
   await setSecure(session, 'roots', link(aliases, ['@alex.r_92', '@alex.r_92_backup', '+383 4• ••• 117 (unknown number)', 'Alex (in person)'], 'Alex (ex)'));
 
   // Timestamps after sealing, in parallel, so a slow network never blocks the demo for long.
-  await Promise.all(
+  const stamped = await Promise.all(
     saved.map(async (item) => {
       const ts = await fetchTimestamp(item.seal.sealHash);
-      if (ts) await saveItem(session, { ...item, seal: { ...item.seal, timestamp: ts } });
       onProgress?.(++step, total);
+      return ts ? [{ ...item, seal: { ...item.seal, timestamp: ts } }] : [];
     }),
   );
+  await saveItems(session, stamped.flat());
 
   if (fresh) {
     // Two weeks of check-ins that get harder, without today's, so she can try it.
@@ -265,6 +266,5 @@ export async function loadDemoCase(
       return { date: localDay(d), mood };
     });
     await setSecure(session, 'petals', entries);
-    await setSafetyPassphrase(DEMO_SAFETY_PASSPHRASE);
   }
 }

@@ -140,12 +140,12 @@ describe('escalation radar', () => {
 
 describe('vault', () => {
   it('encrypts, unlocks and rejects a wrong passphrase', async () => {
-    const s = await createVault('correct horse battery', 1000);
+    const s = await createVault('correct horse battery', { iterations: 1000 });
     const { items } = await chain(1);
     await saveItem(s, items[0]!);
-    const again = await unlockVault('correct horse battery');
+    const again = await unlockVault('correct horse battery', 1000);
     expect((await listItems(again))[0]!.content.text).toBe('message 0');
-    await expect(unlockVault('wrong passphrase')).rejects.toBeInstanceOf(WrongPassphraseError);
+    await expect(unlockVault('wrong passphrase', 1000)).rejects.toBeInstanceOf(WrongPassphraseError);
   });
 
   it('accepts the default code word until one is set', async () => {

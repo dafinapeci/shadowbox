@@ -1,8 +1,5 @@
 // The promise these checks describe: someone with one passphrase and a full copy of the
 // browser's storage cannot tell whether a second space exists. See docs/deniability.md.
-//
-// `it.fails` marks a leak that is still open. When a leak is closed, its test starts to
-// pass, vitest reports that as an error, and the mark must be removed.
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -30,7 +27,7 @@ async function newProfile() {
   const v = await import('../src/lib/vault');
   const contact = await import('../src/lib/contact');
   const prefs = await import('../src/lib/securePrefs');
-  await v.db(); // what the first launch of Sprout does to storage
+  await v.prepareStorage(); // what the first launch of Sprout does to storage
   return { v, contact, prefs };
 }
 type Profile = Awaited<ReturnType<typeof newProfile>>;
@@ -38,14 +35,13 @@ type Session = Awaited<ReturnType<Profile['v']['unlockVault']>>;
 
 /** The only place that knows how spaces are set up, so a new design changes just this. */
 async function setUp({ v }: Profile, withSafety: boolean): Promise<void> {
-  await v.createVault(MAIN_PASS, IT);
-  if (withSafety) await v.setSafetyPassphrase(SAFETY_PASS, IT);
+  await v.createVault(MAIN_PASS, { safety: withSafety ? SAFETY_PASS : undefined, iterations: IT });
 }
 
 /** Items plus every small setting a space can hold. */
 async function fill({ v, contact, prefs }: Profile, pass: string, prefix: string, count: number): Promise<void> {
-  const s = await v.unlockVault(pass);
-  for (let i = 0; i < count; i++) await v.saveItem(s, item(`${prefix}${i}`, i));
+  const s = await v.unlockVault(pass, IT);
+  await v.saveItems(s, Array.from({ length: count }, (_, i) => item(`${prefix}${i}`, i)));
   await contact.setContact(s, { name: 'Arta', phone: '+383 44 000 111' });
   await prefs.setSecure(s, 'roots', { '@someone': 'Someone' });
   await prefs.setSecure(s, 'petals', [{ date: '2026-12-09', mood: 3 }]);
@@ -60,7 +56,7 @@ async function twoSpaces(items = 3): Promise<Profile> {
   return p;
 }
 
-const idsIn = async ({ v }: Profile, pass: string) => (await v.listItems(await v.unlockVault(pass))).map((i) => i.id).sort();
+const idsIn = async ({ v }: Profile, pass: string) => (await v.listItems(await v.unlockVault(pass, IT))).map((i) => i.id).sort();
 
 // ---- What someone who copies the storage sees ------------------------------------------
 
@@ -125,12 +121,12 @@ describe('a copy of the storage', () => {
     }
   }, 60_000);
 
-  it.fails('has the same stores, keys, number of records and record sizes in all four cases', () => {
+  it('has the same stores, keys, number of records and record sizes in all four cases', () => {
     const expected = shape(dumps.fresh!);
     for (const name of ['empty', 'many', 'two']) expect(shape(dumps[name]!), name).toEqual(expected);
   });
 
-  it.fails('never names a space and never shows item text', () => {
+  it('never names a space and never shows item text', () => {
     for (const [name, records] of Object.entries(dumps)) {
       for (const r of records) {
         const text = `${r.key} ${asText(r.value)}`;
@@ -142,7 +138,7 @@ describe('a copy of the storage', () => {
     }
   });
 
-  it.fails('looks like random bytes, in used and unused regions', () => {
+  it('looks like random bytes, in used and unused regions', () => {
     for (const [name, records] of Object.entries(dumps)) {
       const vault = vaultRecords(records);
       expect(vault.length, `${name}: number of vault records`).toBeGreaterThan(0);
@@ -154,7 +150,7 @@ describe('a copy of the storage', () => {
     }
   });
 
-  it.fails('gives backups of the same size in all four cases', () => {
+  it('gives backups of the same size in all four cases', () => {
     expect(new Set(Object.values(backupSizes)).size, JSON.stringify(backupSizes)).toBe(1);
   });
 });
@@ -169,11 +165,11 @@ describe('unlocking', () => {
   });
 
   // Counted, not timed: timing tests are unreliable.
-  it.fails('derives exactly two keys for the main, safety and wrong passphrase', async () => {
+  it('derives exactly two keys for the main, safety and wrong passphrase', async () => {
     const derive = vi.spyOn(globalThis.crypto.subtle, 'deriveKey');
     const count = async (p: Profile, pass: string) => {
       derive.mockClear();
-      await p.v.unlockVault(pass).catch((e: unknown) => {
+      await p.v.unlockVault(pass, IT).catch((e: unknown) => {
         if (!(e instanceof p.v.WrongPassphraseError)) throw e;
       });
       return derive.mock.calls.length;
@@ -211,8 +207,8 @@ describe('the Settings screen', () => {
 
   beforeAll(async () => {
     const { v } = await twoSpaces(1);
-    const main = await v.unlockVault(MAIN_PASS);
-    const safety = await v.unlockVault(SAFETY_PASS);
+    const main = await v.unlockVault(MAIN_PASS, IT);
+    const safety = await v.unlockVault(SAFETY_PASS, IT);
     sections.main = await sectionsFor(main);
     sections.safety = await sectionsFor(safety);
   });
@@ -222,7 +218,7 @@ describe('the Settings screen', () => {
     expect(sections.safety!.length).toBeGreaterThan(3);
   });
 
-  it.fails('shows the same sections in both spaces', () => {
+  it('shows the same sections in both spaces', () => {
     expect(sections.safety).toEqual(sections.main);
   });
 });
@@ -230,32 +226,34 @@ describe('the Settings screen', () => {
 describe('"Delete everything"', () => {
   it('in the safety space, keeps every item of the main space', async () => {
     const p = await twoSpaces();
-    await p.v.wipeVault(await p.v.unlockVault(SAFETY_PASS));
+    await p.v.wipeVault(await p.v.unlockVault(SAFETY_PASS, IT));
     expect(await idsIn(p, MAIN_PASS)).toEqual(['main0', 'main1', 'main2']);
   });
 
-  it.fails('in the main space, keeps every item of the safety space', async () => {
+  it('in the main space, keeps every item of the safety space', async () => {
     const p = await twoSpaces();
-    await p.v.wipeVault(await p.v.unlockVault(MAIN_PASS));
+    await p.v.wipeVault(await p.v.unlockVault(MAIN_PASS, IT));
     expect(await idsIn(p, SAFETY_PASS)).toEqual(['safety0', 'safety1', 'safety2']);
   });
 
-  it.fails('leaves storage that looks like a fresh install, even when the other space is in use', async () => {
+  it('leaves storage that looks like a fresh install, even when the other space is in use', async () => {
     const fresh = shape(await dump(await newProfile()));
     const p = await twoSpaces();
-    await p.v.wipeVault(await p.v.unlockVault(SAFETY_PASS));
+    await p.v.wipeVault(await p.v.unlockVault(SAFETY_PASS, IT));
     expect(shape(await dump(p))).toEqual(fresh);
   });
 });
 
 describe('evidence is never lost silently', () => {
-  it.fails('a full region refuses the save and keeps all existing items', async () => {
+  it('a full region refuses the save and keeps all existing items', async () => {
     const p = await newProfile();
     await setUp(p, false);
-    const s = await p.v.unlockVault(MAIN_PASS);
+    const s = await p.v.unlockVault(MAIN_PASS, IT);
     const file = { name: 'a.png', mime: 'image/png', dataB64: 'A'.repeat(1_000_000) };
     const saved: string[] = [];
     let refused = false;
+    const problems: unknown[] = [];
+    p.v.onSaveResult((problem) => problems.push(problem));
     // 40 MB in total, well over the 24 MB of one region.
     for (let i = 0; i < 40 && !refused; i++) {
       const id = `big${String(i).padStart(2, '0')}`;
@@ -268,11 +266,12 @@ describe('evidence is never lost silently', () => {
     }
     expect(await idsIn(p, MAIN_PASS)).toEqual(saved);
     expect(refused, 'a save was refused').toBe(true);
+    expect(problems.at(-1)).toBe('full'); // and the app is told, so it can warn her
   }, 60_000);
 
   it('an interrupted save leaves the old state readable', async () => {
     const p = await twoSpaces();
-    const s = await p.v.unlockVault(MAIN_PASS);
+    const s = await p.v.unlockVault(MAIN_PASS, IT);
     const realPut = IDBObjectStore.prototype.put;
     let interruptions = 0;
     // Interrupt the save at its first write, then at its second, and so on until it gets through.
@@ -296,7 +295,7 @@ describe('evidence is never lost silently', () => {
 });
 
 describe('the source code', () => {
-  it.fails('does not know which space is the real one', () => {
+  it('does not know which space is the real one', () => {
     const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.(tsx?|css)$/.test(f));
     expect(files.filter((f) => readFileSync(join('src', f), 'utf8').includes('decoy'))).toEqual([]);
   });

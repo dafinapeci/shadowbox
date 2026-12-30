@@ -133,12 +133,20 @@ export function Analyze({ go }: { go: (t: Tab) => void }) {
       ...(note.trim() ? { note: note.trim() } : {}),
       ...(analysis ? { analysis } : {}),
     };
-    await upsert(item);
+    try {
+      await upsert(item);
+    } catch {
+      // The warning at the top says why. What she typed stays in the form.
+      setStep(null);
+      window.scrollTo(0, 0);
+      return;
+    }
 
     setStep('timestamp');
     const ts = await fetchTimestamp(seal.sealHash);
     const final = ts ? { ...item, seal: { ...seal, timestamp: ts } } : item;
-    if (ts) await upsert(final);
+    // The item itself is saved. A missing timestamp is added the next time she opens the space.
+    if (ts) await upsert(final).catch(() => {});
     setStep(null);
     // Did this item make the escalation radar worse?
     const before = computeRadar(items, undefined, aliases);

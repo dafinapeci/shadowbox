@@ -2,13 +2,13 @@
 
 Shadowbox has an optional safety passphrase. It opens a second, separate space, for when
 someone forces her to unlock the app. That only protects her if the second space cannot be
-noticed. This is the promise we are working towards:
+noticed. This is the promise:
 
 > Someone with one passphrase and a full copy of the browser's storage cannot tell whether
 > a second space exists.
 
-**Status: not true yet.** The table below shows what gives the second space away today.
-`test/deniability.test.ts` checks every point.
+**Status:** the leaks in the table below are closed in the code, and
+`test/deniability.test.ts` checks them. It has not been tested on a real phone yet.
 
 ## Threat model
 
@@ -41,11 +41,12 @@ Times are the median of 7 runs on one laptop. Only the difference between them m
 
 ## Limits
 
-These stay true even when every leak above is closed:
+These stay true even though the leaks above are closed:
 
 - The app's code is public. Someone who knows Sprout knows that a second space is
   *possible*. The aim is that they cannot prove that one is *used*.
 - Someone who copies the storage twice, at different times, can see which parts changed.
+  A backup file is such a copy too, so an old backup can be compared with the phone.
 - Browsers may keep old, deleted data on disk for a while.
 - It does not help against spyware, a recorded screen, or PDF reports left in Downloads.
 - It cannot stop someone from demanding a second passphrase. A person who has none cannot

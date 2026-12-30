@@ -1,12 +1,17 @@
-// The encrypted vault in IndexedDB. The database and its stores have plant-app names,
-// so someone looking at browser storage sees a garden, not evidence.
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+// The app's storage in IndexedDB. The database and its stores have plant-app names, so
+// someone looking at browser storage sees a garden, not evidence. Everything she saves is
+// inside the container (container.ts), which always has the same size and looks random.
+import { openDB, type IDBPDatabase } from 'idb';
 import {
-  PBKDF2_ITERATIONS, decryptJson, deriveKey, encryptJson, generateSigningKey,
-  randomBytes, sha256Hex, type Sealed,
-} from './crypto';
-import { fromB64, toB64 } from './encoding';
+  createContainerStore, createSpaces, deleteEntry, ensureRegions, eraseSpace, exportRegions, getSetting, importRegions,
+  openSpace, putEntries, setSetting, listEntries, REGIONS_BYTES, RegionFullError, STORE,
+  type ContainerDb, type ContainerSchema, type Space,
+} from './container';
+import { PBKDF2_ITERATIONS, randomBytes, sha256Hex } from './crypto';
+import { fromB64, fromHex, toB64, toHex, utf8 } from './encoding';
 import type { EvidenceItem } from './types';
+
+export { RegionFullError, SamePassphraseError, WrongPassphraseError } from './container';
 
 export interface Plant {
   id: string;
@@ -17,33 +22,38 @@ export interface Plant {
   createdAt: string;
 }
 
-interface VaultMeta {
+interface CodeWord {
   salt: string;
-  iterations: number;
-  check: Sealed;
-  keys: Sealed;
-  createdAt: string;
+  hash: string;
 }
 
-interface SproutDB extends DBSchema {
+interface SproutDB extends ContainerSchema {
   plants: { key: string; value: Plant };
   prefs: { key: string; value: unknown };
-  seeds: { key: string; value: { id: string; box: Sealed; space?: string } };
 }
 
 const DB_NAME = 'sprout-garden';
 let dbPromise: Promise<IDBPDatabase<SproutDB>> | undefined;
 
 export function db(): Promise<IDBPDatabase<SproutDB>> {
-  dbPromise ??= openDB<SproutDB>(DB_NAME, 1, {
-    upgrade(d) {
-      d.createObjectStore('plants', { keyPath: 'id' });
-      d.createObjectStore('prefs');
-      d.createObjectStore('seeds', { keyPath: 'id' });
+  dbPromise ??= openDB<SproutDB>(DB_NAME, 2, {
+    async upgrade(d, oldVersion, _new, tx) {
+      createContainerStore(d as unknown as ContainerDb);
+      if (oldVersion < 1) {
+        d.createObjectStore('plants', { keyPath: 'id' });
+        d.createObjectStore('prefs');
+        return;
+      }
+      // Version 1 showed whether a second space existed, so its vaults are deleted.
+      (d as unknown as IDBPDatabase).deleteObjectStore('seeds');
+      const prefs = tx.objectStore('prefs');
+      for (const k of await prefs.getAllKeys()) if (k !== 'seeded' && k !== 'tag') await prefs.delete(k);
     },
   });
   return dbPromise;
 }
+
+const container = async () => (await db()) as unknown as ContainerDb;
 
 // ---- Disguise data ----------------------------------------------------------------
 
@@ -70,192 +80,195 @@ export const DEFAULT_CODE_WORD = 'moonflower';
 
 const normaliseWord = (w: string) => w.trim().toLocaleLowerCase().normalize('NFKC');
 
+async function hashWord(word: string): Promise<CodeWord> {
+  const salt = toB64(randomBytes(16));
+  return { salt, hash: await sha256Hex(salt + normaliseWord(word)) };
+}
+
 export async function isCodeWord(word: string): Promise<boolean> {
-  const stored = await getPref<{ salt: string; hash: string }>('tag');
+  const stored = await getPref<CodeWord>('tag');
   if (!stored) return normaliseWord(word) === DEFAULT_CODE_WORD;
   return (await sha256Hex(stored.salt + normaliseWord(word))) === stored.hash;
 }
 
 export async function setCodeWord(word: string): Promise<void> {
-  const salt = toB64(randomBytes(16));
-  await setPref('tag', { salt, hash: await sha256Hex(salt + normaliseWord(word)) });
+  await setPref('tag', await hashWord(word));
 }
 
-// ---- Vault ------------------------------------------------------------------------
-// 'soil' is the real vault. 'soil2' is the optional safety (duress) space: a second
-// passphrase that opens an empty-looking vault, for when she is forced to unlock.
-// Each space only ever decrypts its own rows, so neither can see the other.
+// ---- First launch -----------------------------------------------------------------
 
-export interface VaultSession {
-  key: CryptoKey;
-  privateJwk: JsonWebKey;
-  publicJwk: JsonWebKey;
-  /** True when opened with the safety passphrase. */
-  decoy: boolean;
+let preparing: Promise<void> | undefined;
+
+/**
+ * Creates everything the app will ever store, before she types a code word: both regions
+ * and the default code word. After this, nothing in storage shows whether it is used.
+ */
+export function prepareStorage(): Promise<void> {
+  preparing ??= (async () => {
+    await ensureRegions(await container());
+    const word = await hashWord(DEFAULT_CODE_WORD);
+    // Checked and written in one transaction, so it can never replace a word she just chose.
+    const tx = (await db()).transaction('prefs', 'readwrite');
+    if ((await tx.store.get('tag')) === undefined) await tx.store.put(word, 'tag');
+    await tx.done;
+  })().catch((e: unknown) => {
+    preparing = undefined;
+    throw e;
+  });
+  return preparing;
 }
 
-const CHECK_TEXT = 'sprout-ok';
-const MAIN = 'soil';
-const DECOY = 'soil2';
-
-export async function vaultExists(): Promise<boolean> {
-  return (await getPref<VaultMeta>(MAIN)) !== undefined;
+/** True only before the first launch of Sprout, when nothing can have been saved yet. */
+export async function isUntouched(): Promise<boolean> {
+  return (await (await db()).count(STORE)) === 0;
 }
 
-async function makeMeta(passphrase: string, iterations: number) {
-  const salt = randomBytes(16);
-  const key = await deriveKey(passphrase, salt, iterations);
-  const { privateJwk, publicJwk } = await generateSigningKey();
-  const meta: VaultMeta = {
-    salt: toB64(salt),
-    iterations,
-    check: await encryptJson(key, CHECK_TEXT),
-    keys: await encryptJson(key, { privateJwk, publicJwk }),
-    createdAt: new Date().toISOString(),
-  };
-  return { meta, key, privateJwk, publicJwk };
+// ---- Spaces -----------------------------------------------------------------------
+// The app cannot tell whether a space exists, or whether there is another one.
+
+export type VaultSession = Space;
+
+export interface NewVault {
+  /** Opens a second, separate space. It can only be set here. */
+  safety?: string;
+  codeWord?: string;
+  iterations?: number;
 }
 
-export async function createVault(passphrase: string, iterations = PBKDF2_ITERATIONS): Promise<VaultSession> {
-  const { meta, key, privateJwk, publicJwk } = await makeMeta(passphrase, iterations);
-  await setPref(MAIN, meta);
-  return { key, privateJwk, publicJwk, decoy: false };
-}
-
-export class WrongPassphraseError extends Error {}
-export class SamePassphraseError extends Error {}
-
-async function tryOpen(name: string, passphrase: string): Promise<VaultSession | undefined> {
-  const meta = await getPref<VaultMeta>(name);
-  if (!meta) return undefined;
-  const key = await deriveKey(passphrase, fromB64(meta.salt), meta.iterations);
-  try {
-    if ((await decryptJson<string>(key, meta.check)) !== CHECK_TEXT) return undefined;
-  } catch {
-    return undefined;
-  }
-  const keys = await decryptJson<{ privateJwk: JsonWebKey; publicJwk: JsonWebKey }>(key, meta.keys);
-  return { key, ...keys, decoy: name === DECOY };
-}
-
-export async function unlockVault(passphrase: string): Promise<VaultSession> {
-  if (!(await vaultExists())) throw new Error('no vault');
-  const session = (await tryOpen(MAIN, passphrase)) ?? (await tryOpen(DECOY, passphrase));
-  if (!session) throw new WrongPassphraseError();
+/** ERASES everything that was saved before, in both spaces, and starts again. */
+export async function createVault(passphrase: string, { safety, codeWord, iterations }: NewVault = {}): Promise<VaultSession> {
+  const session = await createSpaces(await container(), passphrase, safety, iterations);
+  await setCodeWord(codeWord?.trim() || DEFAULT_CODE_WORD);
   return session;
 }
 
-export async function hasSafetyPassphrase(): Promise<boolean> {
-  return (await getPref<VaultMeta>(DECOY)) !== undefined;
-}
-
-/** Sets (or replaces) the safety passphrase. It must differ from the real one. */
-export async function setSafetyPassphrase(passphrase: string, iterations = PBKDF2_ITERATIONS): Promise<void> {
-  if (await tryOpen(MAIN, passphrase)) throw new SamePassphraseError();
-  // Replacing it starts a fresh decoy space.
-  await clearSpace(DECOY);
-  const { meta } = await makeMeta(passphrase, iterations);
-  await setPref(DECOY, meta);
-}
-
-export async function removeSafetyPassphrase(): Promise<void> {
-  await clearSpace(DECOY);
-  await (await db()).delete('prefs', DECOY);
-}
-
-/** Deletes the rows that belong to one space (the ones its key can open). */
-async function clearSpace(name: string, keyIn?: CryptoKey): Promise<void> {
-  let key = keyIn;
-  if (!key) {
-    const meta = await getPref<VaultMeta>(name);
-    if (!meta) return;
-    // Without the passphrase we cannot tell rows apart, so we use the stored owner tag.
-    const d = await db();
-    for (const row of await d.getAll('seeds')) if (row.space === name) await d.delete('seeds', row.id);
-    return;
-  }
-  const d = await db();
-  for (const row of await d.getAll('seeds')) {
-    try {
-      await decryptJson(key, row.box);
-      await d.delete('seeds', row.id);
-    } catch {
-      // belongs to the other space
-    }
-  }
-}
-
-export async function listItems(s: VaultSession): Promise<EvidenceItem[]> {
-  const rows = await (await db()).getAll('seeds');
-  const items: EvidenceItem[] = [];
-  for (const r of rows) {
-    try {
-      items.push(await decryptJson<EvidenceItem>(s.key, r.box));
-    } catch {
-      // a row of the other space: invisible here
-    }
-  }
-  return items.sort((a, b) => a.seal.record.index - b.seal.record.index);
-}
-
-export async function saveItem(s: VaultSession, item: EvidenceItem): Promise<void> {
-  await (await db()).put('seeds', { id: item.id, box: await encryptJson(s.key, item), space: s.decoy ? DECOY : MAIN });
-}
-
-export async function deleteItem(id: string): Promise<void> {
-  await (await db()).delete('seeds', id);
+export async function unlockVault(passphrase: string, iterations = PBKDF2_ITERATIONS): Promise<VaultSession> {
+  await prepareStorage();
+  return openSpace(await container(), passphrase, iterations);
 }
 
 /**
- * "Delete everything". From the real vault it erases all evidence, the passphrases and the
- * code word. From the safety space it only empties that space, so nothing gives it away.
+ * "Delete everything": refills the open space with random bytes, so it looks unused.
+ * The code word stays, because it is shared, and it is always stored anyway.
  */
-export async function wipeVault(s?: VaultSession): Promise<void> {
-  if (s?.decoy) return clearSpace(DECOY, s.key);
-  const d = await db();
-  await d.clear('seeds');
-  for (const k of await d.getAllKeys('prefs')) if (typeof k === 'string' && !NOT_BACKED_UP.has(k)) await d.delete('prefs', k);
+export async function wipeVault(s: VaultSession): Promise<void> {
+  await eraseSpace(await container(), s);
 }
 
-// ---- Encrypted backup -------------------------------------------------------------
-// A backup holds the vault exactly as stored: everything stays encrypted with her
-// passphrase, so the file is safe to keep in cloud storage or send to a trusted person.
+// ---- Saving ------------------------------------------------------------------------
 
-export const BACKUP_FORMAT = 'sprout-garden-backup';
-const NOT_BACKED_UP = new Set(['seeded']);
+export type SaveProblem = 'full' | 'failed';
+let reportSave: (problem: SaveProblem | null) => void = () => {};
 
-export interface Backup {
-  format: typeof BACKUP_FORMAT;
-  v: 1;
-  exportedAt: string;
-  prefs: Record<string, unknown>;
-  seeds: Array<{ id: string; box: Sealed; space?: string }>;
+/** The app shows a warning when any save fails, so evidence is never lost silently. */
+export function onSaveResult(report: (problem: SaveProblem | null) => void): () => void {
+  reportSave = report;
+  return () => {
+    reportSave = () => {};
+  };
 }
 
-export async function exportBackup(): Promise<Backup> {
-  const d = await db();
-  const prefs: Record<string, unknown> = {};
-  // Every vault setting (all encrypted or hashed), but not the plant app's own state.
-  for (const k of await d.getAllKeys('prefs')) {
-    if (typeof k === 'string' && !NOT_BACKED_UP.has(k)) prefs[k] = await d.get('prefs', k);
+async function saving(job: (d: ContainerDb) => Promise<void>): Promise<void> {
+  try {
+    await job(await container());
+  } catch (e) {
+    reportSave(e instanceof RegionFullError ? 'full' : 'failed');
+    throw e;
   }
-  return { format: BACKUP_FORMAT, v: 1, exportedAt: new Date().toISOString(), prefs, seeds: await d.getAll('seeds') };
+  reportSave(null);
 }
 
-function isSealed(x: unknown): x is Sealed {
-  return typeof x === 'object' && x !== null && typeof (x as Sealed).iv === 'string' && typeof (x as Sealed).data === 'string';
+// An item is stored as the length of its JSON (4 bytes), the JSON, then the bytes of its
+// images. In the JSON, `dataB64` holds only their length, because base64 needs 33% more room.
+
+function encodeItem(item: EvidenceItem): Uint8Array<ArrayBuffer> {
+  const files: Uint8Array[] = [];
+  const strip = (f: { dataB64: string } | undefined) => {
+    if (!f) return undefined;
+    const bytes = fromB64(f.dataB64);
+    files.push(bytes);
+    return { ...f, dataB64: bytes.length };
+  };
+  const json = utf8(JSON.stringify({ ...item, file: strip(item.file), redacted: strip(item.redacted) }));
+  const out = new Uint8Array(4 + json.length + files.reduce((sum, f) => sum + f.length, 0));
+  new DataView(out.buffer).setUint32(0, json.length);
+  out.set(json, 4);
+  let at = 4 + json.length;
+  for (const f of files) {
+    out.set(f, at);
+    at += f.length;
+  }
+  return out;
 }
+
+function decodeItem(data: Uint8Array<ArrayBuffer>): EvidenceItem {
+  let at = 4 + new DataView(data.buffer, data.byteOffset).getUint32(0);
+  const item = JSON.parse(new TextDecoder().decode(data.subarray(4, at))) as EvidenceItem;
+  for (const f of [item.file, item.redacted]) {
+    if (!f) continue;
+    const length = f.dataB64 as unknown as number;
+    f.dataB64 = toB64(data.subarray(at, at + length));
+    at += length;
+  }
+  return item;
+}
+
+export async function listItems(s: VaultSession): Promise<EvidenceItem[]> {
+  const items = (await listEntries(await container(), s)).map((e) => decodeItem(e.data));
+  return items.sort((a, b) => a.seal.record.index - b.seal.record.index);
+}
+
+/** Saves all items or none. Much faster than saving them one by one. */
+export function saveItems(s: VaultSession, items: EvidenceItem[]): Promise<void> {
+  return saving((d) => putEntries(d, s, items.map((item) => ({ id: item.id, data: encodeItem(item) }))));
+}
+
+export function saveItem(s: VaultSession, item: EvidenceItem): Promise<void> {
+  return saveItems(s, [item]);
+}
+
+export function deleteItem(s: VaultSession, id: string): Promise<void> {
+  return saving((d) => deleteEntry(d, s, id));
+}
+
+/** Small settings of one space, such as linked accounts or check-ins. */
+export async function readSetting<T>(s: VaultSession, name: string): Promise<T | undefined> {
+  return getSetting<T>(await container(), s, name);
+}
+
+export function writeSetting(s: VaultSession, name: string, value: unknown): Promise<void> {
+  return saving((d) => setSetting(d, s, name, value));
+}
+
+// ---- Encrypted backup --------------------------------------------------------------
+// The whole container and the code word, exactly as stored. It always has the same size,
+// and like the storage it does not show how many spaces are used.
+
+const BACKUP_MAGIC = utf8('sprout-garden-backup\x02');
+const SALT_BYTES = 16;
+const HASH_BYTES = 32;
+export const BACKUP_BYTES = BACKUP_MAGIC.length + SALT_BYTES + HASH_BYTES + REGIONS_BYTES;
 
 export class BadBackupError extends Error {}
 
-/** Restores a backup onto a device that has no vault yet. */
-export async function importBackup(raw: unknown): Promise<number> {
-  const b = raw as Backup;
-  if (!b || b.format !== BACKUP_FORMAT || b.v !== 1 || !b.prefs?.[MAIN] || !Array.isArray(b.seeds)) throw new BadBackupError();
-  if (!b.seeds.every((r) => typeof r.id === 'string' && isSealed(r.box))) throw new BadBackupError();
-  if (await vaultExists()) throw new Error('a vault already exists on this device');
-  const d = await db();
-  for (const [k, v] of Object.entries(b.prefs)) if (!NOT_BACKED_UP.has(k) && /^[a-z]+2?$/.test(k)) await d.put('prefs', v, k);
-  for (const row of b.seeds) await d.put('seeds', row);
-  return b.seeds.length;
+export async function exportBackup(): Promise<Uint8Array<ArrayBuffer>> {
+  await prepareStorage();
+  const word = (await getPref<CodeWord>('tag'))!;
+  const out = new Uint8Array(BACKUP_BYTES);
+  let at = 0;
+  for (const part of [BACKUP_MAGIC, fromB64(word.salt), fromHex(word.hash), await exportRegions(await container())]) {
+    out.set(part, at);
+    at += part.length;
+  }
+  return out;
+}
+
+/** Restores a backup. This ERASES everything on this device first, in both spaces. */
+export async function importBackup(file: Uint8Array<ArrayBuffer>): Promise<void> {
+  if (file.length !== BACKUP_BYTES || !BACKUP_MAGIC.every((b, i) => file[i] === b)) throw new BadBackupError();
+  const salt = BACKUP_MAGIC.length;
+  const hash = salt + SALT_BYTES;
+  const regions = hash + HASH_BYTES;
+  await importRegions(await container(), file.subarray(regions));
+  await setPref('tag', { salt: toB64(file.subarray(salt, hash)), hash: toHex(file.subarray(hash, regions)) });
 }
