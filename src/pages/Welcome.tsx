@@ -48,7 +48,7 @@ export function Welcome() {
   }
 
   function start() {
-    setScreen('unlock');
+    setScreen('setup');
     navigate('/', { replace: true });
   }
 

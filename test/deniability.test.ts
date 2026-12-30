@@ -295,6 +295,14 @@ describe('evidence is never lost silently', () => {
 });
 
 describe('the source code', () => {
+  it('has no passphrase input that a browser would offer to save', () => {
+    const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.tsx'));
+    const inputs = files.flatMap((f) => readFileSync(join('src', f), 'utf8').match(/<input[^>]*type="password"[^>]*/g) ?? []);
+    expect(inputs.length).toBeGreaterThan(0);
+    for (const input of inputs) expect(input).toContain('autoComplete="one-time-code"');
+  });
+
+
   it('does not know which space is the real one', () => {
     const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.(tsx?|css)$/.test(f));
     expect(files.filter((f) => readFileSync(join('src', f), 'utf8').includes('decoy'))).toEqual([]);

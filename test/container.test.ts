@@ -16,8 +16,8 @@ afterEach(() => {
 const open = () => openDB<c.ContainerSchema>('test', 1, { upgrade: (d) => c.createContainerStore(d) });
 async function withSpaces(safety?: string) {
   const d = await open();
-  const main = await c.createSpaces(d, 'main pass', safety, IT);
-  return { d, main };
+  const [main] = await c.createSpaces(d, 'main pass', safety, IT);
+  return { d, main: main! };
 }
 
 const bytes = (n: number, fill = 7) => new Uint8Array(n).fill(fill);
@@ -124,7 +124,7 @@ describe('opening a space', () => {
     const regions: string[] = [];
     for (const pick of [0, 1]) {
       random.mockImplementation(((a: Uint8Array) => (a.length === 1 ? a.fill(pick) : real.call(crypto, a))) as typeof crypto.getRandomValues);
-      regions.push((await c.createSpaces(d, 'main pass', undefined, IT)).region);
+      regions.push((await c.createSpaces(d, 'main pass', undefined, IT))[0]!.region);
     }
     expect(regions).toEqual(['a', 'b']);
   });

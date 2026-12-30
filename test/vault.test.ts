@@ -46,6 +46,13 @@ describe('safety passphrase', () => {
     expect(Object.keys(safety).sort()).toEqual(Object.keys(main).sort());
   });
 
+  it('never greets with the welcome guide, which would show it was not used before', async () => {
+    const v = await import('../src/lib/vault');
+    const main = await v.createVault('main passphrase', both);
+    expect(await v.readSetting(await v.unlockVault('safety passphrase', IT), v.GUIDE_SEEN)).toBe(true);
+    expect(await v.readSetting(main, v.GUIDE_SEEN)).toBeUndefined();
+  });
+
   it('must differ from the main passphrase, and a refusal erases nothing', async () => {
     const v = await import('../src/lib/vault');
     const s = await v.createVault('main passphrase', NEW);

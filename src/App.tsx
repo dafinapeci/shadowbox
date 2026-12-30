@@ -15,7 +15,7 @@ function Home() {
     document.title = 'Sprout';
   }, []);
   if (screen === 'vault' && session) return <VaultApp />;
-  if (screen === 'unlock') return <Unlock />;
+  if (screen === 'unlock' || screen === 'setup') return <Unlock setup={screen === 'setup'} />;
   return <Sprout />;
 }
 

@@ -5,6 +5,7 @@ import { useI18n } from '../i18n';
 import { BadBackupError, createVault, DEFAULT_CODE_WORD, importBackup, SamePassphraseError } from '../lib/vault';
 import { useVault } from '../state/vault';
 import { ConfirmErase, isConfirmed } from '../components/ConfirmErase';
+import { PassphraseField } from '../components/PassphraseField';
 
 export function Setup({ onBack }: { onBack: (notice?: string) => void }) {
   const { t } = useI18n();
@@ -49,26 +50,11 @@ export function Setup({ onBack }: { onBack: (notice?: string) => void }) {
     <form className="card stack" onSubmit={submit}>
       <h1 style={{ fontSize: '1.6rem' }}>{t('setup.title')}</h1>
       <p className="muted">{t('setup.intro')}</p>
-      <div className="field">
-        <label htmlFor="new-pass">{t('setup.passphrase')}</label>
-        <input id="new-pass" type="password" autoFocus autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} />
-      </div>
-      <div className="field">
-        <label htmlFor="new-pass2">{t('setup.repeat')}</label>
-        <input id="new-pass2" type="password" autoComplete="new-password" value={pass2} onChange={(e) => setPass2(e.target.value)} />
-      </div>
-      <p className="callout callout-warn small" style={{ margin: 0 }}>{t('setup.warning')}</p>
-      <div className="field">
-        <label htmlFor="safety-pass">{t('setup.safety')}</label>
-        <input id="safety-pass" type="password" autoComplete="off" value={safety} onChange={(e) => setSafety(e.target.value)} />
-        <span className="help">{t('setup.safetyHelp')}</span>
-      </div>
-      {safety && (
-        <div className="field">
-          <label htmlFor="safety-pass2">{t('setup.repeat')}</label>
-          <input id="safety-pass2" type="password" autoComplete="off" value={safety2} onChange={(e) => setSafety2(e.target.value)} />
-        </div>
-      )}
+      <PassphraseField id="new-pass" label={t('setup.passphrase')} autoFocus value={pass} onChange={setPass} />
+      <PassphraseField id="new-pass2" label={t('setup.repeat')} value={pass2} onChange={setPass2} />
+      <p className="callout callout-warn small">{t('setup.warning')}</p>
+      <PassphraseField id="safety-pass" label={t('setup.safety')} help={t('setup.safetyHelp')} value={safety} onChange={setSafety} />
+      {safety && <PassphraseField id="safety-pass2" label={t('setup.repeat')} value={safety2} onChange={setSafety2} />}
       <div className="field">
         <label htmlFor="code-word">{t('setup.codeWord')}</label>
         <input id="code-word" type="text" autoComplete="off" placeholder={DEFAULT_CODE_WORD} value={word} onChange={(e) => setWord(e.target.value)} />

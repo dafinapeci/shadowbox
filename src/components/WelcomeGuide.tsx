@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n';
 import { useVault } from '../state/vault';
 import { getSecure, setSecure } from '../lib/securePrefs';
+import { GUIDE_SEEN } from '../lib/vault';
 import type { Tab } from '../vault/VaultApp';
 
 const STEPS: Array<{ icon: string; tab: Tab }> = [
@@ -18,13 +19,13 @@ export function WelcomeGuide({ go }: { go: (t: Tab) => void }) {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    if (session) getSecure(session, 'guided', false).then((seen) => setShow(!seen));
+    if (session) getSecure(session, GUIDE_SEEN, false).then((seen) => setShow(!seen));
   }, [session]);
 
   if (!show || !session) return null;
   const close = async () => {
     setShow(false);
-    await setSecure(session, 'guided', true);
+    await setSecure(session, GUIDE_SEEN, true);
   };
 
   return (

@@ -165,9 +165,9 @@ export async function openSpace(d: ContainerDb, passphrase: string, iterations =
 
 /**
  * Erases BOTH regions and sets up one or two spaces. The region of the first passphrase is
- * picked at random and the choice is not stored. Returns the first space.
+ * picked at random and the choice is not stored. Returns them in the order given.
  */
-export function createSpaces(d: ContainerDb, main: string, safety?: string, iterations = PBKDF2_ITERATIONS): Promise<Space> {
+export function createSpaces(d: ContainerDb, main: string, safety?: string, iterations = PBKDF2_ITERATIONS): Promise<Space[]> {
   return exclusive(async () => {
     if (safety !== undefined && safety.normalize('NFKC') === main.normalize('NFKC')) throw new SamePassphraseError();
     const order: Region[] = randomBytes(1)[0]! & 1 ? ['b', 'a'] : ['a', 'b'];
@@ -185,7 +185,7 @@ export function createSpaces(d: ContainerDb, main: string, safety?: string, iter
       records.push([chunkKey(space.region, ROOT), await seal(space.key, chunkKey(space.region, ROOT), root!)]);
     }
     await commit(startWrite(d), records);
-    return first.space;
+    return spaces.map((s) => s.space);
   });
 }
 

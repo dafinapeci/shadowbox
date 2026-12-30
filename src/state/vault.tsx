@@ -9,7 +9,7 @@ import { getSecure, setSecure } from '../lib/securePrefs';
 import { usePrefs } from './prefs';
 import { shakeDetector } from '../lib/shake';
 
-export type Screen = 'disguise' | 'unlock' | 'vault';
+export type Screen = 'disguise' | 'unlock' | 'setup' | 'vault';
 
 interface VaultValue {
   session: VaultSession | null;
@@ -26,6 +26,7 @@ interface VaultValue {
   saveAliases: (a: Aliases) => Promise<void>;
   /** Set when the last save did not work. */
   saveProblem: SaveProblem | null;
+  clearSaveProblem: () => void;
 }
 
 const VaultContext = createContext<VaultValue | null>(null);
@@ -43,6 +44,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   sessionRef.current = session;
 
   useEffect(() => onSaveResult(setSaveProblem), []);
+  const clearSaveProblem = useCallback(() => setSaveProblem(null), []);
 
   const lock = useCallback(() => {
     setSaveProblem(null);
@@ -60,6 +62,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     setItems(await listItems(s));
     setSession(s);
     setScreen('vault');
+    window.scrollTo(0, 0);
   }, []);
 
   const stampRef = useRef<() => Promise<number>>(async () => 0);
@@ -163,8 +166,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<VaultValue>(
-    () => ({ session, items, screen, setScreen, open, lock, refresh, upsert, stampMissing, aiAvailable, aliases, saveAliases, saveProblem }),
-    [session, items, screen, open, lock, refresh, upsert, stampMissing, aiAvailable, aliases, saveAliases, saveProblem],
+    () => ({ session, items, screen, setScreen, open, lock, refresh, upsert, stampMissing, aiAvailable, aliases, saveAliases, saveProblem, clearSaveProblem }),
+    [session, items, screen, open, lock, refresh, upsert, stampMissing, aiAvailable, aliases, saveAliases, saveProblem, clearSaveProblem],
   );
   return <VaultContext.Provider value={value}>{children}</VaultContext.Provider>;
 }

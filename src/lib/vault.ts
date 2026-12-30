@@ -128,6 +128,9 @@ export async function isUntouched(): Promise<boolean> {
 
 export type VaultSession = Space;
 
+/** The setting that says the welcome guide was closed in this space. */
+export const GUIDE_SEEN = 'guided';
+
 export interface NewVault {
   /** Opens a second, separate space. It can only be set here. */
   safety?: string;
@@ -137,9 +140,12 @@ export interface NewVault {
 
 /** ERASES everything that was saved before, in both spaces, and starts again. */
 export async function createVault(passphrase: string, { safety, codeWord, iterations }: NewVault = {}): Promise<VaultSession> {
-  const session = await createSpaces(await container(), passphrase, safety, iterations);
+  const [session, other] = await createSpaces(await container(), passphrase, safety, iterations);
+  // Otherwise the welcome guide would greet whoever forces her to open it, and show that
+  // the space was never used before.
+  if (other) await writeSetting(other, GUIDE_SEEN, true);
   await setCodeWord(codeWord?.trim() || DEFAULT_CODE_WORD);
-  return session;
+  return session!;
 }
 
 export async function unlockVault(passphrase: string, iterations = PBKDF2_ITERATIONS): Promise<VaultSession> {

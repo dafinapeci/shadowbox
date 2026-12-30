@@ -4,12 +4,13 @@ import { useState, type FormEvent } from 'react';
 import { useI18n } from '../i18n';
 import { unlockVault, WrongPassphraseError } from '../lib/vault';
 import { useVault } from '../state/vault';
+import { PassphraseField } from '../components/PassphraseField';
 import { Setup } from './Setup';
 
-export function Unlock() {
+export function Unlock({ setup = false }: { setup?: boolean }) {
   const { t } = useI18n();
   const { open, lock } = useVault();
-  const [settingUp, setSettingUp] = useState(false);
+  const [settingUp, setSettingUp] = useState(setup);
   const [pass, setPass] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -40,10 +41,7 @@ export function Unlock() {
         <form className="card stack" onSubmit={submit}>
           <h1 style={{ fontSize: '1.6rem' }}>{t('unlock.title')}</h1>
           {notice && <p className="callout callout-ok small" role="status" style={{ margin: 0 }}>{notice}</p>}
-          <div className="field">
-            <label htmlFor="pass">{t('unlock.passphrase')}</label>
-            <input id="pass" type="password" autoFocus autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} />
-          </div>
+          <PassphraseField id="pass" label={t('unlock.passphrase')} autoFocus value={pass} onChange={setPass} />
           {error && <p className="error-text" role="alert">{error}</p>}
           <button className="btn btn-primary btn-block" disabled={busy || !pass}>{busy ? t('unlock.opening') : t('unlock.open')}</button>
           <button type="button" className="btn btn-ghost btn-block" disabled={busy} onClick={() => setSettingUp(true)}>{t('unlock.firstTime')}</button>

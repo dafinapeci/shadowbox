@@ -17,7 +17,7 @@ const TABS: Tab[] = ['analyze', 'evidence', 'radar', 'report', 'help', 'settings
 
 export function VaultApp() {
   const { t } = useI18n();
-  const { lock, items, aliases, saveProblem } = useVault();
+  const { lock, items, aliases, saveProblem, clearSaveProblem } = useVault();
   const radar = useMemo(() => computeRadar(items, undefined, aliases), [items, aliases]);
   const radarAlert = radar.enough && levelRank(radar.level) >= levelRank('rising');
   const [tab, setTab] = useState<Tab>(items.length > 0 ? 'evidence' : 'analyze');
@@ -29,6 +29,7 @@ export function VaultApp() {
 
   function go(next: Tab) {
     setTab(next);
+    clearSaveProblem();
     mainRef.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
