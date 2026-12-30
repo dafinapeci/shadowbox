@@ -5,7 +5,7 @@ import { usePrefs, type TextSize, type Theme } from '../state/prefs';
 import { useVault } from '../state/vault';
 import { exportBackup, setCodeWord, wipeVault } from '../lib/vault';
 import { download } from '../lib/download';
-import { clearContact, getContact, setContact } from '../lib/contact';
+import { clearContact, getContact, hasEnoughDigits, setContact } from '../lib/contact';
 import { keyFingerprint } from '../lib/crypto';
 import { loadDemoCase } from '../lib/demo';
 import { requestMotionPermission } from '../lib/shake';
@@ -128,7 +128,7 @@ export function Settings() {
       <section className="card stack">
         <h2 style={{ fontSize: '1.2rem' }}>{t('settings.contact')}</h2>
         <p className="muted" style={{ margin: 0 }}>{t('settings.contactHelp')}</p>
-        <form className="grid-2" onSubmit={async (e) => { e.preventDefault(); if (!session || !contactName.trim() || contactPhone.replace(/D/g, '').length < 5) return; await setContact(session, { name: contactName, phone: contactPhone }); setHasContact(true); setContactSaved(true); }}>
+        <form className="grid-2" onSubmit={async (e) => { e.preventDefault(); if (!session || !contactName.trim() || !hasEnoughDigits(contactPhone)) return; await setContact(session, { name: contactName, phone: contactPhone }); setHasContact(true); setContactSaved(true); }}>
           <div className="field">
             <label htmlFor="c-name">{t('settings.contactName')}</label>
             <input id="c-name" type="text" autoComplete="off" value={contactName} onChange={(e) => { setContactName(e.target.value); setContactSaved(false); }} />
@@ -138,7 +138,7 @@ export function Settings() {
             <input id="c-phone" type="text" inputMode="tel" autoComplete="off" value={contactPhone} onChange={(e) => { setContactPhone(e.target.value); setContactSaved(false); }} placeholder="+383 …" />
           </div>
           <div className="row">
-            <button className="btn btn-primary" disabled={!contactName.trim() || contactPhone.replace(/D/g, '').length < 5}>{t('common.save')}</button>
+            <button className="btn btn-primary" disabled={!contactName.trim() || !hasEnoughDigits(contactPhone)}>{t('common.save')}</button>
             {hasContact && <button type="button" className="btn btn-ghost" onClick={async () => { if (session) await clearContact(session); setHasContact(false); setContactName(''); setContactPhone(''); setContactSaved(false); }}>{t('settings.contactRemove')}</button>}
           </div>
         </form>

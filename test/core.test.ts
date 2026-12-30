@@ -224,6 +224,12 @@ describe('offline incident notes', () => {
 });
 
 describe('SOS links', () => {
+  it('needs a trusted number with enough digits, not just enough characters', async () => {
+    const { hasEnoughDigits } = await import('../src/lib/contact');
+    for (const bad of ['', '+++++', 'abcdef', '+38 (0)-', '12 34']) expect(hasEnoughDigits(bad), bad).toBe(false);
+    for (const good of ['+383 44 123 456', '12345']) expect(hasEnoughDigits(good), good).toBe(true);
+  });
+
   it('builds SMS and WhatsApp links with the location', async () => {
     const { smsLink, whatsappLink, sosMessage, dialable } = await import('../src/lib/contact');
     expect(dialable('+383 44 123-456')).toBe('+38344123456');

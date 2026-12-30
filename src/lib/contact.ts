@@ -26,6 +26,9 @@ export function dialable(phone: string): string {
   return (t.startsWith('+') ? '+' : '') + t.replace(/\D/g, '');
 }
 
+/** At least 5 digits, so an SOS message has somewhere to go. */
+export const hasEnoughDigits = (phone: string): boolean => phone.replace(/\D/g, '').length >= 5;
+
 export function sosMessage(base: string, location?: { lat: number; lng: number }): string {
   return location ? `${base} https://maps.google.com/?q=${location.lat.toFixed(5)},${location.lng.toFixed(5)}` : base;
 }
