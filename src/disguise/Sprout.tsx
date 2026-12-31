@@ -2,7 +2,7 @@
 // Adding a plant named with the code word opens the vault instead.
 import { useEffect, useState, type FormEvent } from 'react';
 import { useI18n, LOCALES, type Locale } from '../i18n';
-import { deletePlant, getPref, isCodeWord, listPlants, putPlant, setPref, type Plant } from '../lib/vault';
+import { deletePlant, getPref, isCodeWord, listPlants, prepareStorage, putPlant, setPref, type Plant } from '../lib/vault';
 import { randomId } from '../lib/crypto';
 import { useVault } from '../state/vault';
 
@@ -53,6 +53,8 @@ export function Sprout() {
 
   useEffect(() => {
     seedOnce().then(reload);
+    // In the background. If it fails, for example on a full disk, unlocking tries again and says so.
+    prepareStorage().catch(() => {});
   }, []);
 
   async function add(e: FormEvent) {

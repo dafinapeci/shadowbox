@@ -1,7 +1,7 @@
 // App-wide vault state: the open session (key in memory only), the decrypted items,
 // and the quick exit. Locking drops the key; nothing readable stays in memory.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { listItems, saveItem, type VaultSession } from '../lib/vault';
+import { listItems, onSaveResult, saveItem, type SaveProblem, type VaultSession } from '../lib/vault';
 import { fetchTimestamp } from '../lib/seal';
 import type { EvidenceItem } from '../lib/types';
 import type { Aliases } from '../lib/aliases';
@@ -9,7 +9,7 @@ import { getSecure, setSecure } from '../lib/securePrefs';
 import { usePrefs } from './prefs';
 import { shakeDetector } from '../lib/shake';
 
-export type Screen = 'disguise' | 'unlock' | 'vault';
+export type Screen = 'disguise' | 'unlock' | 'setup' | 'vault';
 
 interface VaultValue {
   session: VaultSession | null;
@@ -24,6 +24,9 @@ interface VaultValue {
   aiAvailable: boolean | null;
   aliases: Aliases;
   saveAliases: (a: Aliases) => Promise<void>;
+  /** Set when the last save did not work. */
+  saveProblem: SaveProblem | null;
+  clearSaveProblem: () => void;
 }
 
 const VaultContext = createContext<VaultValue | null>(null);
@@ -36,10 +39,15 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   const [screen, setScreen] = useState<Screen>('disguise');
   const [aiAvailable, setAiAvailable] = useState<boolean | null>(null);
   const [aliases, setAliases] = useState<Aliases>({});
+  const [saveProblem, setSaveProblem] = useState<SaveProblem | null>(null);
   const sessionRef = useRef<VaultSession | null>(null);
   sessionRef.current = session;
 
+  useEffect(() => onSaveResult(setSaveProblem), []);
+  const clearSaveProblem = useCallback(() => setSaveProblem(null), []);
+
   const lock = useCallback(() => {
+    setSaveProblem(null);
     setSession(null);
     setItems([]);
     setAliases({});
@@ -54,13 +62,14 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     setItems(await listItems(s));
     setSession(s);
     setScreen('vault');
+    window.scrollTo(0, 0);
   }, []);
 
   const stampRef = useRef<() => Promise<number>>(async () => 0);
 
   const saveAliases = useCallback(async (a: Aliases) => {
-    setAliases(a);
     if (sessionRef.current) await setSecure(sessionRef.current, 'roots', a);
+    setAliases(a);
   }, []);
 
   const refresh = useCallback(async () => {
@@ -101,8 +110,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   // Timestamps missed while offline are fetched as soon as possible, without her doing anything.
   useEffect(() => {
     if (!session) return;
-    if (navigator.onLine && items.length && !items[items.length - 1]!.seal.timestamp) void stampRef.current();
-    const onOnline = () => void stampRef.current();
+    if (navigator.onLine && items.length && !items[items.length - 1]!.seal.timestamp) stampRef.current().catch(() => {});
+    const onOnline = () => void stampRef.current().catch(() => {});
     window.addEventListener('online', onOnline);
     return () => window.removeEventListener('online', onOnline);
     // Only on open/close of the vault, not on every item change.
@@ -157,8 +166,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<VaultValue>(
-    () => ({ session, items, screen, setScreen, open, lock, refresh, upsert, stampMissing, aiAvailable, aliases, saveAliases }),
-    [session, items, screen, open, lock, refresh, upsert, stampMissing, aiAvailable, aliases, saveAliases],
+    () => ({ session, items, screen, setScreen, open, lock, refresh, upsert, stampMissing, aiAvailable, aliases, saveAliases, saveProblem, clearSaveProblem }),
+    [session, items, screen, open, lock, refresh, upsert, stampMissing, aiAvailable, aliases, saveAliases, saveProblem, clearSaveProblem],
   );
   return <VaultContext.Provider value={value}>{children}</VaultContext.Provider>;
 }

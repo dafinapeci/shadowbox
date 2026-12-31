@@ -82,9 +82,12 @@ export function Redactor({ item, onClose }: { item: EvidenceItem; onClose: () =>
     setSaving(true);
     draw();
     const blob = await new Promise<Blob>((res) => canvas.current!.toBlob((b) => res(b!), 'image/png'));
-    await upsert({ ...item, redacted: { mime: 'image/png', dataB64: toB64(await blob.arrayBuffer()) } });
-    setSaving(false);
-    onClose();
+    try {
+      await upsert({ ...item, redacted: { mime: 'image/png', dataB64: toB64(await blob.arrayBuffer()) } });
+      onClose();
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (

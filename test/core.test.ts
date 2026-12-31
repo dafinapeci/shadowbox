@@ -140,12 +140,12 @@ describe('escalation radar', () => {
 
 describe('vault', () => {
   it('encrypts, unlocks and rejects a wrong passphrase', async () => {
-    const s = await createVault('correct horse battery', 1000);
+    const s = await createVault('correct horse battery', { iterations: 1000 });
     const { items } = await chain(1);
     await saveItem(s, items[0]!);
-    const again = await unlockVault('correct horse battery');
+    const again = await unlockVault('correct horse battery', 1000);
     expect((await listItems(again))[0]!.content.text).toBe('message 0');
-    await expect(unlockVault('wrong passphrase')).rejects.toBeInstanceOf(WrongPassphraseError);
+    await expect(unlockVault('wrong passphrase', 1000)).rejects.toBeInstanceOf(WrongPassphraseError);
   });
 
   it('accepts the default code word until one is set', async () => {
@@ -224,6 +224,12 @@ describe('offline incident notes', () => {
 });
 
 describe('SOS links', () => {
+  it('needs a trusted number with enough digits, not just enough characters', async () => {
+    const { hasEnoughDigits } = await import('../src/lib/contact');
+    for (const bad of ['', '+++++', 'abcdef', '+38 (0)-', '12 34']) expect(hasEnoughDigits(bad), bad).toBe(false);
+    for (const good of ['+383 44 123 456', '12345']) expect(hasEnoughDigits(good), good).toBe(true);
+  });
+
   it('builds SMS and WhatsApp links with the location', async () => {
     const { smsLink, whatsappLink, sosMessage, dialable } = await import('../src/lib/contact');
     expect(dialable('+383 44 123-456')).toBe('+38344123456');

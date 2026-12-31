@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { useVault } from '../state/vault';
-import { createVault, vaultExists, DEFAULT_CODE_WORD } from '../lib/vault';
+import { createVault, DEFAULT_CODE_WORD, isUntouched } from '../lib/vault';
 import { DEMO_PASSPHRASE, DEMO_SAFETY_PASSPHRASE, loadDemoCase } from '../lib/demo';
+import { ConfirmErase, isConfirmed } from '../components/ConfirmErase';
 import { PublicHeader } from '../components/PublicHeader';
 import { HeroVisual } from '../components/HeroVisual';
 import { Rich } from '../components/Rich';
@@ -20,6 +21,9 @@ export function Welcome() {
   const { t, locale } = useI18n();
   const { open, setScreen } = useVault();
   const navigate = useNavigate();
+  const [asking, setAsking] = useState(false);
+  const [confirmText, setConfirmText] = useState('');
+  const [error, setError] = useState('');
   const [progress, setProgress] = useState<{ n: number; total: number } | null>(null);
 
   useEffect(() => {
@@ -28,20 +32,23 @@ export function Welcome() {
   }, [t]);
 
   async function tryDemo() {
-    if (await vaultExists()) {
-      setScreen('unlock');
-      navigate('/', { replace: true });
-      return;
-    }
+    // The demo erases both spaces, and the app cannot tell whether they hold anything.
+    if (!isConfirmed(confirmText) && !(await isUntouched())) return setAsking(true);
     setProgress({ n: 0, total: 1 });
-    const session = await createVault(DEMO_PASSPHRASE);
-    await loadDemoCase(session, [], locale, (n, total) => setProgress({ n, total }), true);
-    await open(session);
-    navigate('/', { replace: true });
+    setError('');
+    try {
+      const session = await createVault(DEMO_PASSPHRASE, { safety: DEMO_SAFETY_PASSPHRASE });
+      await loadDemoCase(session, [], locale, (n, total) => setProgress({ n, total }), true);
+      await open(session);
+      navigate('/', { replace: true });
+    } catch (e) {
+      setError(String(e));
+      setProgress(null);
+    }
   }
 
   function start() {
-    setScreen('unlock');
+    setScreen('setup');
     navigate('/', { replace: true });
   }
 
@@ -57,11 +64,13 @@ export function Welcome() {
             <h1>{t('app.name')}</h1>
             <p className="lead">{t('welcome.tagline')}</p>
             <div className="row">
-              <button className="btn btn-primary" onClick={tryDemo} disabled={progress !== null}>
+              <button className="btn btn-primary" onClick={tryDemo} disabled={progress !== null || (asking && !isConfirmed(confirmText))}>
                 {progress ? t('welcome.demoLoading', { n: progress.n, total: progress.total }) : `▶ ${t('welcome.tryDemo')}`}
               </button>
               <button className="btn btn-ghost" onClick={start}>{t('welcome.start')}</button>
             </div>
+            {asking && !progress && <ConfirmErase text={t('welcome.demoErases')} value={confirmText} onChange={setConfirmText} />}
+            {error && <p className="error-text" role="alert">{error}</p>}
             <p className="small muted">{t('welcome.tryDemoHelp', { pass: DEMO_PASSPHRASE })} · {t('welcome.codeWordReminder', { word: DEFAULT_CODE_WORD })}</p>
           </div>
           <HeroVisual />

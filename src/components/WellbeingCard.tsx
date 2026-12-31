@@ -28,8 +28,8 @@ export function WellbeingCard({ onHelp }: { onHelp: () => void }) {
   async function save(mood: MoodEntry['mood'], withNote = note) {
     if (!session) return;
     const next = upsertMood(moods, { date: today, mood, ...(withNote.trim() ? { note: withNote.trim() } : {}) });
-    setMoods(next);
     await setSecure(session, 'petals', next);
+    setMoods(next);
     setSaved(true);
   }
 

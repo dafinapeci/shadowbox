@@ -19,7 +19,7 @@ import type { Tab } from './VaultApp';
 
 function ItemCard({ item, go, cover }: { item: EvidenceItem; go: (t: Tab) => void; cover?: { index: number; ts: TimestampToken } }) {
   const { t, locale, formatDate } = useI18n();
-  const { upsert, refresh, aiAvailable } = useVault();
+  const { session, upsert, refresh, aiAvailable } = useVault();
   const { countryInfo } = usePrefs();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -36,14 +36,17 @@ function ItemCard({ item, go, cover }: { item: EvidenceItem; go: (t: Tab) => voi
         image: item.file && aiAvailable ? { mime: item.file.mime, dataB64: item.file.dataB64 } : undefined },
       Boolean(aiAvailable), locale, t, countryInfo.emergency,
     );
-    await upsert({ ...item, analysis: out.analysis });
-    setBusy(false);
-    setOpen(true);
+    try {
+      await upsert({ ...item, analysis: out.analysis });
+      setOpen(true);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function remove() {
-    if (!confirm(t('evidence.deleteConfirm'))) return;
-    await deleteItem(item.id);
+    if (!session || !confirm(t('evidence.deleteConfirm'))) return;
+    await deleteItem(session, item.id);
     await refresh();
   }
 

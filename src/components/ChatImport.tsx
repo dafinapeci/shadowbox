@@ -9,7 +9,7 @@ import { analyzeLocally } from '../lib/classifier';
 import { makeSeal } from '../lib/seal';
 import { randomId, sha256Hex } from '../lib/crypto';
 import { toB64 } from '../lib/encoding';
-import { saveItem } from '../lib/vault';
+import { saveItems } from '../lib/vault';
 import type { EvidenceItem } from '../lib/types';
 
 const MAX = 500;
@@ -74,7 +74,7 @@ export function ChatImport({ onDone }: { onDone: () => void }) {
     };
     exportItem.seal = await makeSeal(exportItem.content, previous, session.privateJwk);
     previous = exportItem.seal;
-    await saveItem(session, exportItem);
+    const all = [exportItem];
     setProgress({ n: 1, total: selected.length + 1 });
 
     // 2. Each message, explained on the device and sealed in order.
@@ -83,12 +83,20 @@ export function ChatImport({ onDone }: { onDone: () => void }) {
       const seal = await makeSeal(content, previous, session.privateJwk);
       previous = seal;
       const analysis = m.media ? undefined : { ...analyzeLocally(m.text, t, countryInfo.emergency), source: 'local' as const, analyzedAt: new Date().toISOString(), locale };
-      await saveItem(session, { id: randomId(), content, seal, note: t('import.note'), ...(analysis ? { analysis } : {}) });
+      all.push({ id: randomId(), content, seal, note: t('import.note'), ...(analysis ? { analysis } : {}) });
       if (i % 10 === 0) setProgress({ n: i + 2, total: selected.length + 1 });
+    }
+    try {
+      await saveItems(session, all);
+    } catch {
+      // Nothing was saved. The warning at the top says why.
+      setProgress(null);
+      window.scrollTo(0, 0);
+      return;
     }
     await refresh();
     // 3. One trusted timestamp on the newest item covers all of them.
-    await stampMissing();
+    await stampMissing().catch(() => {});
     setProgress(null);
     setDone(selected.length);
   }
